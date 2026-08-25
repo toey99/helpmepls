@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QAL Visa Service - Invoice & Cash Sale Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Sarabun', sans-serif;
+            background-color: #f3f4f6;
+        }
+        /* รูปแบบบิลสำหรับแสดงผลและพิมพ์ */
+        .bill-container {
+            width: 210mm; /* A4 Width */
+            min-height: 148.5mm; /* Half A4 height */
+            background-color: white;
+            padding: 20mm;
+            margin: auto;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            position: relative;
+            color: #1a202c;
+        }
+
+        @media print {
+            body { background-color: white; }
+            .no-print { display: none !important; }
+            .bill-container {
+                box-shadow: none;
+                margin: 0;
+                width: 100%;
+                padding: 10mm;
+            }
+        }
+
+        .dotted-line {
+            border-bottom: 1px dotted #a0aec0;
+            display: inline-block;
+            min-width: 50px;
+        }
+
+        .logo-placeholder {
+            width: 60px;
+            height: 60px;
+            background-color: #ebf8ff;
+            border: 2px solid #3182ce;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #3182ce;
+            font-size: 24px;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <a href="index.html" class="no-print fixed bottom-4 left-4 z-[9999] bg-slate-900 text-white text-sm font-semibold px-4 py-2.5 rounded-full shadow-lg hover:bg-slate-800">← หน้าหลัก</a>
+
+    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <!-- ส่วนควบคุม (Input Form) -->
+        <div class="lg:col-span-1 space-y-6 no-print bg-white p-6 rounded-xl shadow-sm h-fit sticky top-8">
+            <h2 class="text-xl font-bold text-gray-800 border-b pb-2">กำหนดข้อมูลเอกสาร</h2>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-bold text-blue-700">ประเภทเอกสาร (Document Type)</label>
+                    <select id="input-doc-type" class="mt-1 block w-full rounded-md border-blue-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 bg-blue-50 p-2 border font-semibold text-blue-900">
+                        <option value="invoice">ใบแจ้งหนี้ (Invoice)</option>
+                        <option value="cash_sale">บิลเงินสด (Cash Sale)</option>
+                    </select>
+                </div>
+
+                <!-- เพิ่มตัวเลือกสกุลเงิน -->
+                <div>
+                    <label class="block text-sm font-bold text-green-700">สกุลเงิน (Currency)</label>
+                    <select id="input-currency" class="mt-1 block w-full rounded-md border-green-300 shadow-sm focus:border-green-500 focus:ring-green-500 bg-green-50 p-2 border font-semibold text-green-900">
+                        <option value="THB">บาท (THB, ฿)</option>
+                        <option value="CNY">หยวน (CNY, ¥)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">เลขที่เอกสาร (Doc No.)</label>
+                    <input type="text" id="input-doc-no" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 bg-gray-50 p-2 border" placeholder="เช่น INV-001">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">วันที่ (Date)</label>
+                    <input type="text" id="input-date" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 bg-gray-50 p-2 border" placeholder="เช่น 9 MARCH 2026">
+                </div>
+
+                <div class="border-t pt-4">
+                    <label class="block text-sm font-medium text-gray-700">ชื่อภาษาอังกฤษ (English Name)</label>
+                    <input type="text" id="input-en-name" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 bg-gray-50 p-2 border" placeholder="MA YANJUN">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">ชื่อภาษาจีน (Chinese Name)</label>
+                    <input type="text" id="input-cn-name" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 bg-gray-50 p-2 border" placeholder="马艳军">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">เลขพาสปอร์ต (Passport No)</label>
+                    <input type="text" id="input-passport" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 bg-gray-50 p-2 border" placeholder="EC7156193">
+                </div>
+
+                <!-- ข้อมูลบริษัทลูกค้า (นำมาจากไฟล์ withcar2currency) -->
+                <div class="border-t pt-4 bg-gray-50 -mx-6 px-6 pb-4">
+                    <h3 class="text-sm font-bold text-gray-800 mb-3">รายละเอียดบริษัทลูกค้า (Customer Company)</h3>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700">ชื่อบริษัท (Company Name)</label>
+                            <input type="text" id="input-company-name" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border" placeholder="HUAYU TONG (THAILAND) CO., LTD.">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700">เลขผู้เสียภาษี (Tax ID)</label>
+                            <input type="text" id="input-tax-id" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border" placeholder="0105567190793">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700">ที่อยู่ (Address)</label>
+                            <textarea id="input-address" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border text-sm" rows="2" placeholder="36/12 Motorway Road..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border-t pt-4">
+                    <label class="block text-sm font-medium text-gray-700">จำนวนเงิน (Amount)</label>
+                    <input type="number" id="input-amount" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 bg-gray-50 p-2 border" placeholder="4000">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">ชื่อผู้ออก/ผู้รับเงิน (Issued/Received By)</label>
+                    <input type="text" id="input-receiver" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 bg-gray-50 p-2 border" placeholder="ระบุชื่อพนักงาน">
+                </div>
+            </div>
+
+            <button onclick="window.print()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition duration-200 flex items-center justify-center gap-2 mt-6">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v3a2 2 0 002 2h1v2a2 2 0 002 2h6a2 2 0 002-2v-2h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a2 2 0 00-2-2H7a2 2 0 00-2 2zm8 0H7v3h6V4zm0 8H7v4h6v-4z" clip-rule="evenodd" />
+                </svg>
+                พิมพ์เอกสาร / บันทึก PDF
+            </button>
+        </div>
+
+        <!-- ส่วนแสดงผล (Bill/Invoice Preview) -->
+        <div class="lg:col-span-2 overflow-x-auto">
+            <div id="bill-ui" class="bill-container">
+                <!-- Header -->
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <!-- หัวเอกสารเปลี่ยนตาม Dropdown -->
+                        <h1 id="view-doc-title-th" class="text-3xl font-bold text-blue-900 leading-tight">ใบแจ้งหนี้</h1>
+                        <h2 id="view-doc-title-en" class="text-xl font-semibold text-gray-600">INVOICE</h2>
+                        <div class="mt-4">
+                            <p class="font-bold text-lg">QAL VISA SERVICE CENTER</p>
+                            <p class="text-sm text-gray-500 uppercase tracking-widest">A Global Visa Center Provider</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="logo-placeholder ml-auto mb-2">QAL</div>
+                        <p class="text-sm font-medium">QAL VISA CENTER</p>
+                        <!-- เพิ่มเลขที่เอกสาร -->
+                        <p class="text-sm mt-2">No. : <span id="view-doc-no" class="font-bold text-gray-800"></span></p>
+                    </div>
+                </div>
+
+                <!-- Customer Info (รวมข้อมูลลูกค้าและบริษัท) -->
+                <div class="mb-6">
+                    <p class="text-sm font-bold mb-2">ลูกค้า (CUSTOMER) 顾客</p>
+                    <table class="w-full text-sm">
+                        <tbody>
+                            <tr>
+                                <td class="pb-2 w-[220px] align-top">ชื่อ (NAME) 姓名:</td>
+                                <td class="pb-2 align-top" colspan="2"><span id="view-en-name" class="font-semibold underline decoration-[1.5px] decoration-dotted underline-offset-4"></span> <span id="view-cn-name" class="font-semibold underline decoration-[1.5px] decoration-dotted underline-offset-4"></span></td>
+                            </tr>
+                            <tr>
+                                <td class="pb-2 align-top">พาสปอร์ต (PASSPORT NO):</td>
+                                <td class="pb-2 align-top" colspan="2"><span id="view-passport" class="font-semibold underline decoration-[1.5px] decoration-dotted underline-offset-4"></span></td>
+                            </tr>
+                            <tr>
+                                <td class="pb-2 align-top">บริษัท (COMPANY) 公司名称:</td>
+                                <td class="pb-2 align-top" colspan="2"><span id="view-company-name" class="font-semibold underline decoration-[1.5px] decoration-dotted underline-offset-4"></span></td>
+                            </tr>
+                            <tr>
+                                <td class="pb-2 align-top">เลขผู้เสียภาษี (TAX ID) 税号:</td>
+                                <td class="pb-2 align-top" colspan="2"><span id="view-tax-id" class="font-semibold underline decoration-[1.5px] decoration-dotted underline-offset-4"></span></td>
+                            </tr>
+                            <tr>
+                                <td class="pb-2 align-top">ที่อยู่ (ADDRESS) 地址:</td>
+                                <td class="pb-2 align-top"><span id="view-address" class="font-semibold underline decoration-[1.5px] decoration-dotted underline-offset-4 leading-relaxed"></span></td>
+                                <td class="pb-2 align-bottom text-right whitespace-nowrap pl-4">
+                                    <p class="text-sm font-bold mb-1">วันที่ (Date) 日期:</p>
+                                    <p><span id="view-date" class="font-semibold underline decoration-[1.5px] decoration-dotted underline-offset-4"></span></p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Table Header -->
+                <table class="w-full border-collapse border border-gray-400">
+                    <thead>
+                        <tr class="bg-gray-50">
+                            <th class="border border-gray-400 px-4 py-2 text-left w-3/4">รายการ (Description)</th>
+                            <th class="border border-gray-400 px-4 py-2 text-right">ราคา (Amount)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="border border-gray-400 px-4 py-8 align-top h-48">
+                                <p class="font-bold">ค่าบริการ (Visa Extension Fee)</p>
+                                <p class="text-sm text-gray-600 mt-1">续签 (Renewal)</p>
+                                <div class="mt-4 text-sm bg-gray-50 p-2 rounded w-fit">
+                                    <p>สำหรับ (For) 办理人: <span id="view-en-name-small" class="font-semibold"></span> [<span id="view-cn-name-small" class="font-semibold"></span>]</p>
+                                    <p>เลขที่พาสปอร์ต (Passport) 护照号: <span id="view-passport-small" class="font-semibold"></span></p>
+                                </div>
+                            </td>
+                            <td class="border border-gray-400 px-4 py-8 text-right font-bold text-xl align-top">
+                                <span id="view-amount">฿ 0.00</span>
+                            </td>
+                        </tr>
+                        <!-- Total Row -->
+                        <tr class="bg-gray-50">
+                            <td class="border border-gray-400 px-4 py-3">
+                                <div class="flex flex-col">
+                                    <!-- บรรทัดนี้จะซ่อนในหน้า Invoice และแสดงในหน้า Cash Sale -->
+                                    <span id="view-payment-method" class="text-xs font-bold text-gray-500 hidden">การชำระเงิน (Payment Method): เงินสด (cash) 现金</span>
+                                    
+                                    <span class="text-md font-bold mt-1">จำนวนรวมทั้งสิ้น (Grand Total) 共计: <span id="view-total-words" class="italic text-blue-800"></span></span>
+                                    <span class="text-xs text-gray-400 uppercase tracking-tighter">(<span id="view-en-words"></span>; <span id="view-cn-currency">泰铢</span>)</span>
+                                </div>
+                            </td>
+                            <td class="border border-gray-400 px-4 py-3 text-right font-bold text-2xl bg-blue-50">
+                                <span id="view-amount-total">฿ 0</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- Footer Signatures -->
+                <div class="mt-12 flex justify-end">
+                    <div class="text-center w-64 border-t border-gray-800 pt-2">
+                        <!-- เปลี่ยนเป็น Issued by หรือ Received by -->
+                        <p id="view-signature-label" class="text-xs text-gray-500 uppercase">ISSUED BY</p>
+                        <p class="font-bold mt-1 min-h-[1.5rem]" id="view-receiver"></p>
+                        <p class="text-[10px] text-gray-400 mt-2 uppercase">QAL VISA SERVICE CENTER</p>
+                    </div>
+                </div>
+
+                <!-- Watermark / Decorative -->
+                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-[0.03] pointer-events-none rotate-[-45deg] select-none z-0">
+                    <p class="text-[120px] font-black leading-none text-center">VISA<br>CENTER</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function bahtText(number, currencyType) {
+            if (isNaN(number) || number === "" || number == 0) return "";
+            const thaiNumbers = ["ศูนย์", "หนึ่ง", "สอง", "สาม", "สี่", "ห้า", "หก", "เจ็ด", "แปด", "เก้า"];
+            const thaiUnits = ["", "สิบ", "ร้อย", "พัน", "หมื่น", "แสน", "ล้าน"];
+            
+            let amountStr = parseInt(number).toString();
+            let res = "";
+            for (let i = 0; i < amountStr.length; i++) {
+                let digit = parseInt(amountStr[i]);
+                let pos = amountStr.length - 1 - i;
+                if (digit !== 0) {
+                    if (pos === 1 && digit === 1) res += "";
+                    else if (pos === 1 && digit === 2) res += "ยี่";
+                    else if (pos === 0 && digit === 1 && amountStr.length > 1) res += "เอ็ด";
+                    else res += thaiNumbers[digit];
+                    res += thaiUnits[pos];
+                }
+            }
+            // เปลี่ยนคำต่อท้ายตามสกุลเงินที่เลือก
+            let suffix = currencyType === "CNY" ? "หยวนถ้วน" : "บาทถ้วน";
+            return res + suffix;
+        }
+
+        function numberToEnglish(number, currencyType) {
+            if (!number || number == 0) return "";
+            return parseFloat(number).toLocaleString() + " " + currencyType + " ONLY";
+        }
+
+        function updateBill() {
+            // ดึงค่าจากฟอร์ม
+            const docType = document.getElementById('input-doc-type').value;
+            const currencyType = document.getElementById('input-currency').value;
+            const docNo = document.getElementById('input-doc-no').value;
+            const enName = document.getElementById('input-en-name').value;
+            const cnName = document.getElementById('input-cn-name').value;
+            const date = document.getElementById('input-date').value;
+            const passport = document.getElementById('input-passport').value;
+            
+            // ข้อมูลบริษัท
+            const companyName = document.getElementById('input-company-name').value;
+            const taxId = document.getElementById('input-tax-id').value;
+            const address = document.getElementById('input-address').value;
+
+            const amount = parseFloat(document.getElementById('input-amount').value) || 0;
+            const receiver = document.getElementById('input-receiver').value;
+
+            // จัดการประเภทเอกสาร
+            const titleTh = document.getElementById('view-doc-title-th');
+            const titleEn = document.getElementById('view-doc-title-en');
+            const paymentMethod = document.getElementById('view-payment-method');
+            const signatureLabel = document.getElementById('view-signature-label');
+
+            if (docType === 'invoice') {
+                titleTh.innerText = "ใบแจ้งหนี้";
+                titleEn.innerText = "INVOICE";
+                paymentMethod.classList.add('hidden');
+                signatureLabel.innerText = "ISSUED BY";
+            } else {
+                titleTh.innerText = "บิลเงินสด";
+                titleEn.innerText = "CASH SALE";
+                paymentMethod.classList.remove('hidden');
+                signatureLabel.innerText = "RECEIVED BY";
+            }
+
+            // จัดการคำแสดงสกุลเงินภาษาจีน และ สัญลักษณ์ราคา
+            const cnCurrencyLabel = document.getElementById('view-cn-currency');
+            let currencySymbol = "฿";
+            
+            if (currencyType === "CNY") {
+                cnCurrencyLabel.innerText = "人民币";
+                currencySymbol = "¥";
+            } else {
+                cnCurrencyLabel.innerText = "泰铢";
+                currencySymbol = "฿";
+            }
+
+            // อัปเดตข้อมูล Text ทั่วไป
+            document.getElementById('view-doc-no').innerText = docNo;
+            document.getElementById('view-en-name').innerText = enName;
+            document.getElementById('view-en-name-small').innerText = enName;
+            document.getElementById('view-cn-name').innerText = cnName;
+            document.getElementById('view-cn-name-small').innerText = cnName;
+            document.getElementById('view-date').innerText = date;
+            document.getElementById('view-passport').innerText = passport;
+            document.getElementById('view-passport-small').innerText = passport;
+            
+            // อัปเดตข้อมูลบริษัท
+            document.getElementById('view-company-name').innerText = companyName;
+            document.getElementById('view-tax-id').innerText = taxId;
+            document.getElementById('view-address').innerText = address;
+
+            document.getElementById('view-receiver').innerText = receiver;
+
+            // อัปเดตราคา พร้อมใส่สัญลักษณ์สกุลเงิน
+            document.getElementById('view-amount').innerText = currencySymbol + " " + amount.toLocaleString(undefined, {minimumFractionDigits: 2});
+            document.getElementById('view-amount-total').innerText = currencySymbol + " " + amount.toLocaleString();
+
+            // อัปเดตตัวอักษรยอดรวม
+            document.getElementById('view-total-words').innerText = bahtText(amount, currencyType);
+            document.getElementById('view-en-words').innerText = numberToEnglish(amount, currencyType);
+        }
+
+        // ผูก Event Listeners ให้ฟอร์มทั้งหมดรวมถึง Dropdown
+        const inputs = [
+            'input-doc-type', 'input-currency', 'input-doc-no', 'input-en-name', 
+            'input-cn-name', 'input-date', 'input-passport', 
+            'input-company-name', 'input-tax-id', 'input-address',
+            'input-amount', 'input-receiver'
+        ];
+        inputs.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.addEventListener('input', updateBill);
+                el.addEventListener('change', updateBill);
+            }
+        });
+
+        // ตั้งค่าเริ่มต้น
+        window.onload = () => {
+            document.getElementById('input-doc-type').value = "invoice";
+            document.getElementById('input-currency').value = "THB";
+            document.getElementById('input-doc-no').value = "INV-202603-001";
+            document.getElementById('input-date').value = "9 MARCH 2026";
+            document.getElementById('input-en-name').value = "MA YANJUN";
+            document.getElementById('input-cn-name').value = "马艳军";
+            document.getElementById('input-passport').value = "EC7156193";
+            
+            document.getElementById('input-company-name').value = "HUAYU TONG (THAILAND) CO., LTD.";
+            document.getElementById('input-tax-id').value = "0105567190793";
+            document.getElementById('input-address').value = "36/12 Motorway Road, Klong Song Ton Nun Subdistrict, Lat Krabang District, Bangkok";
+
+            document.getElementById('input-amount').value = "4000";
+            document.getElementById('input-receiver').value = ""; 
+            updateBill();
+        };
+    </script>
+</body>
+</html>

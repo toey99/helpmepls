@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UU Travel - Hotel Booking Voucher Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sarabun:wght@400;600;700&family=Caveat:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Sarabun', sans-serif;
+            background-color: #f3f4f6;
+        }
+        
+        @page {
+            size: A4;
+            margin: 15mm;
+        }
+
+        .voucher-container {
+            width: 210mm;
+            min-height: 297mm;
+            background-color: white;
+            padding: 20mm;
+            margin: auto;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            position: relative;
+            color: #1a202c;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        @media print {
+            body, html {
+                background-color: white !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .voucher-container {
+                box-shadow: none !important;
+                margin: 0 !important;
+                width: 100% !important;
+                min-height: 100% !important;
+                padding: 10mm !important;
+            }
+        }
+
+        .logo-box {
+            width: 55px;
+            height: 55px;
+            background-color: #1e3a8a;
+            color: white;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 22px;
+            letter-spacing: 1px;
+        }
+
+        .signature-font {
+            font-family: 'Caveat', cursive;
+            font-size: 26px;
+            color: #1e3a8a;
+            transform: rotate(-5deg);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-6">
+
+    <a href="index.html" class="no-print fixed bottom-4 left-4 z-[9999] bg-slate-900 text-white text-sm font-semibold px-4 py-2.5 rounded-full shadow-lg hover:bg-slate-800">← หน้าหลัก</a>
+
+    <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <div class="lg:col-span-1 space-y-6 no-print bg-white p-6 rounded-xl shadow-sm h-fit sticky top-6">
+            <div class="border-b pb-3">
+                <h2 class="text-xl font-bold text-blue-900">UU Travel Voucher</h2>
+                <p class="text-xs text-gray-500 mt-1">เลือกที่พักและกรอกข้อมูลใบจอง</p>
+            </div>
+            
+            <div class="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
+                
+                <div class="bg-indigo-50/60 p-3 rounded-lg border border-indigo-200 space-y-2">
+                    <label class="block text-xs font-bold text-indigo-900 uppercase tracking-wider">Select Hotel (เลือกที่พัก)</label>
+                    <select id="hotel-selector" onchange="onHotelSelect()" class="w-full rounded-md border-indigo-300 shadow-sm p-2 border text-xs bg-white font-semibold text-indigo-950 focus:ring-2 focus:ring-indigo-500">
+                        <option value="0">Baansuay Rattanathibet Apartment</option>
+                        <option value="1">Impact Arena C3 Milo</option>
+                        <option value="2">Baan Kun Rak T5</option>
+                        <option value="3">D Haus Ngamwongwan Residence</option>
+                        <option value="4">Smart Residence at MueangThong</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">Booking Ref No.</label>
+                        <input type="text" id="input-ref" class="mt-1 w-full rounded-md border-gray-300 shadow-sm p-2 border text-sm bg-gray-50" value="UU-BK2026-089">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">Issue Date</label>
+                        <input type="text" id="input-issued-date" class="mt-1 w-full rounded-md border-gray-300 shadow-sm p-2 border text-sm bg-gray-50" value="24 JULY 2026">
+                    </div>
+                </div>
+
+                <div class="bg-blue-50/50 p-3 rounded-lg border border-blue-100 space-y-3">
+                    <p class="text-xs font-bold text-blue-800 uppercase tracking-wider">Hotel Information (English)</p>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">Hotel Name</label>
+                        <input type="text" id="input-hotel-name" class="mt-1 w-full rounded-md border-gray-300 shadow-sm p-2 border text-sm bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">Hotel Address</label>
+                        <textarea id="input-hotel-address" rows="2" class="mt-1 w-full rounded-md border-gray-300 shadow-sm p-2 border text-sm bg-white"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">Hotel Phone</label>
+                        <input type="text" id="input-hotel-phone" class="mt-1 w-full rounded-md border-gray-300 shadow-sm p-2 border text-sm bg-white">
+                    </div>
+                </div>
+
+                <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 space-y-3">
+                    <p class="text-xs font-bold text-gray-800 uppercase tracking-wider">Stay Duration & Confirmation</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700">Check-in Date</label>
+                            <input type="text" id="input-checkin" class="mt-1 w-full rounded-md border-gray-300 shadow-sm p-2 border text-sm bg-white" value="Nov 21, 2025">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700">Check-out Date</label>
+                            <input type="text" id="input-checkout" class="mt-1 w-full rounded-md border-gray-300 shadow-sm p-2 border text-sm bg-white" value="Nov 24, 2025">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700">Room Type</label>
+                            <input type="text" id="input-room-type" class="mt-1 w-full rounded-md border-gray-300 shadow-sm p-2 border text-sm bg-white" value="Deluxe Family Room">
+                        </div>
+                        <div>
+                            <div class="flex justify-between items-center">
+                                <label class="block text-xs font-medium text-gray-700">Confirmation No.</label>
+                                <span class="text-[10px] text-blue-600 font-semibold">สุ่มอัตโนมัติ</span>
+                            </div>
+                            <input type="text" id="input-conf-no" class="mt-1 w-full rounded-md border-gray-300 shadow-sm p-2 border text-sm bg-white font-mono" readonly>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-emerald-50/50 p-3 rounded-lg border border-emerald-100 space-y-3">
+                    <p class="text-xs font-bold text-emerald-800 uppercase tracking-wider">Guests Information (English)</p>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">Guest 1 (Name & Passport)</label>
+                        <input type="text" id="input-guest1" class="mt-1 w-full rounded-md border-gray-300 shadow-sm p-2 border text-sm bg-white mb-1" value="NIPAWADEE TANGSENG">
+                        <input type="text" id="input-pass1" class="w-full rounded-md border-gray-300 shadow-sm p-2 border text-xs bg-white text-gray-600" placeholder="Passport No." value="AA1234567">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">Guest 2 (Name & Passport)</label>
+                        <input type="text" id="input-guest2" class="mt-1 w-full rounded-md border-gray-300 shadow-sm p-2 border text-sm bg-white mb-1" value="WISOOD SEEMOCHA">
+                        <input type="text" id="input-pass2" class="w-full rounded-md border-gray-300 shadow-sm p-2 border text-xs bg-white text-gray-600" placeholder="Passport No." value="BB2345678">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">Guest 3 (Name & Passport)</label>
+                        <input type="text" id="input-guest3" class="mt-1 w-full rounded-md border-gray-300 shadow-sm p-2 border text-sm bg-white mb-1" value="TASSANEE SANGAMPAI">
+                        <input type="text" id="input-pass3" class="w-full rounded-md border-gray-300 shadow-sm p-2 border text-xs bg-white text-gray-600" placeholder="Passport No." value="CC3456789">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-2 mt-4">
+                <button type="button" onclick="generateRandomData()" class="w-full bg-blue-100 hover:bg-blue-200 text-blue-900 font-bold py-2.5 px-4 rounded-lg text-xs transition duration-200 flex items-center justify-center gap-2 border border-blue-300">
+                    🎲 สุ่มเลข Confirmation และเบอร์โทรใหม่
+                </button>
+                <button type="button" onclick="window.print()" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-3 px-4 rounded-lg transition duration-200 flex items-center justify-center gap-2 shadow-md text-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v3a2 2 0 002 2h1v2a2 2 0 002 2h6a2 2 0 002-2v-2h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a2 2 0 00-2-2H7a2 2 0 00-2 2zm8 0H7v3h6V4zm0 8H7v4h6v-4z" clip-rule="evenodd" />
+                    </svg>
+                    Print A4 / Save PDF
+                </button>
+            </div>
+        </div>
+
+        <div class="lg:col-span-2 overflow-x-auto flex justify-center">
+            <div id="voucher-ui" class="voucher-container">
+                
+                <div>
+                    <div class="flex justify-between items-start border-b-2 border-blue-900 pb-5 mb-6">
+                        <div class="flex items-center gap-3">
+                            <div class="logo-box">UU</div>
+                            <div>
+                                <h1 class="text-2xl font-black text-blue-900 tracking-wide leading-tight">UU TRAVEL CO., LTD.</h1>
+                                <p class="text-xs text-gray-500 uppercase tracking-wider font-semibold mt-0.5">Tour Operator & Hotel Reservation Agency</p>
+                                <p class="text-xs text-gray-500 font-medium">出境旅游及酒店预订服务</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <h2 class="text-lg font-bold text-gray-800 uppercase">Hotel Booking Voucher</h2>
+                            <p class="text-xs text-gray-500 mt-1">Ref No: <span id="view-ref" class="font-bold text-gray-700"></span></p>
+                            <p class="text-xs text-gray-500">Date: <span id="view-issued-date" class="font-bold text-gray-700"></span></p>
+                        </div>
+                    </div>
+
+                    <div class="mb-6 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <h3 class="text-xs font-bold text-blue-900 uppercase tracking-wider mb-2">Hotel Accommodation Details (酒店预订信息)</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="md:col-span-2">
+                                <p class="text-base font-bold text-gray-900" id="view-hotel-name"></p>
+                                <p class="text-xs text-gray-600 mt-1 leading-relaxed" id="view-hotel-address"></p>
+                                <p class="text-xs text-gray-600 mt-1">Tel: <span id="view-hotel-phone" class="font-semibold"></span></p>
+                            </div>
+                            <div class="border-t md:border-t-0 md:border-l border-slate-300 pl-0 md:pl-4 pt-3 md:pt-0">
+                                <p class="text-xs text-gray-500">Confirmation No:</p>
+                                <p class="text-sm font-bold text-blue-900 mb-2 font-mono" id="view-conf-no"></p>
+                                <p class="text-xs text-gray-500">Room Type:</p>
+                                <p class="text-xs font-bold text-gray-800" id="view-room-type"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 mb-6">
+                        <div class="border border-blue-200 bg-blue-50/30 p-3 rounded-lg">
+                            <p class="text-[11px] font-bold text-blue-800 uppercase tracking-wider">Check-in Date (入住日期)</p>
+                            <p class="text-base font-bold text-gray-900 mt-1" id="view-checkin"></p>
+                            <p class="text-[11px] text-gray-500 mt-0.5">After 14:00 (Hotel Local Time)</p>
+                        </div>
+                        <div class="border border-blue-200 bg-blue-50/30 p-3 rounded-lg">
+                            <p class="text-[11px] font-bold text-blue-800 uppercase tracking-wider">Check-out Date (退房日期)</p>
+                            <p class="text-base font-bold text-gray-900 mt-1" id="view-checkout"></p>
+                            <p class="text-[11px] text-gray-500 mt-0.5">Before 12:00 (Hotel Local Time)</p>
+                        </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <h3 class="text-xs font-bold text-blue-900 uppercase tracking-wider mb-2">Registered Guests (入住客人信息)</h3>
+                        <table class="w-full border-collapse border border-gray-300 text-xs">
+                            <thead>
+                                <tr class="bg-gray-100 text-gray-700">
+                                    <th class="border border-gray-300 px-3 py-2 text-center w-12">No.</th>
+                                    <th class="border border-gray-300 px-3 py-2 text-left">Guest Full Name (English)</th>
+                                    <th class="border border-gray-300 px-3 py-2 text-left w-44">Passport Number</th>
+                                </tr>
+                            </thead>
+                            <tbody id="view-guest-tbody">
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="bg-amber-50/60 border border-amber-200 rounded-lg p-3 text-[11px] text-amber-950 leading-relaxed mb-6">
+                        <span class="font-bold">Notice:</span> This booking voucher is issued by UU Travel for hotel check-in confirmation purposes. Room charges will be paid directly at the hotel upon check-in. Please present this voucher along with valid passports at the front desk.
+                    </div>
+                </div>
+
+                <div class="pt-6 border-t border-gray-200 flex justify-between items-end">
+                    <div class="text-[10px] text-gray-400">
+                        <p class="font-bold text-gray-500">UU TRAVEL CO., LTD.</p>
+                        <p>Tour Operator & Reservation Services</p>
+                        <p>Tel: <span id="view-agency-phone">+66 2 892 <span id="rand-phone-ext">4192</span></span> | Email: booking@uutravel-asia.com</p>
+                    </div>
+                    <div class="text-center w-56 relative">
+                        <div class="absolute -top-7 left-1/2 -translate-x-1/2 signature-font pointer-events-none">
+                            David Miller
+                        </div>
+                        <div class="border-b border-dashed border-gray-400 pb-8 mb-1"></div>
+                        <p class="text-xs font-bold text-gray-800">( Authorized Signature )</p>
+                        <p class="text-[10px] text-gray-500 mt-0.5">UU TRAVEL CO., LTD.</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ฐานข้อมูลโรงแรม 5 แห่ง
+        const hotelsData = [
+            {
+                name: "Baansuay Rattanathibet Apartment",
+                address: "888 Moo 8, Rattanathibet 24 Road, Bang Kraso, Mueang Nonthaburi, Nonthaburi 11000, Thailand",
+                phone: "+66 2 968 1234"
+            },
+            {
+                name: "Impact Arena C3 Milo",
+                address: "5/433 Popular Road, Ban Mai, Pak Kret, Nonthaburi 11120, Thailand",
+                phone: "+66 2 833 4455"
+            },
+            {
+                name: "Baan Kun Rak T5",
+                address: "15/387 Popular Road, Ban Mai, Pak Kret, Nonthaburi 11120, Thailand",
+                phone: "+66 2 503 3322"
+            },
+            {
+                name: "D Haus Ngamwongwan Residence",
+                address: "8 Ngamwongwan 23 Road, Bang Khen, Mueang Nonthaburi, Nonthaburi 11000, Thailand",
+                phone: "+66 2 589 7788"
+            },
+            {
+                name: "Smart Residence at MueangThong",
+                address: "3/17 Popular Road, Ban Mai, Pak Kret, Nonthaburi 11120, Thailand",
+                phone: "+66 2 504 9900"
+            }
+        ];
+
+        // เมื่อเลือกที่พักจาก Dropdown ให้เติมข้อมูลลงในช่องฟอร์มฝั่งซ้ายอัติโนมัติ
+        function onHotelSelect() {
+            const index = document.getElementById('hotel-selector').value;
+            const hotel = hotelsData[index];
+            
+            document.getElementById('input-hotel-name').value = hotel.name;
+            document.getElementById('input-hotel-address').value = hotel.address;
+            document.getElementById('input-hotel-phone').value = hotel.phone;
+            
+            updateVoucher();
+        }
+
+        // ฟังก์ชันสุ่มเลข Confirmation และเบอร์โทรศัพท์เอเจนซี่
+        function generateRandomData() {
+            let randomConf = '';
+            for (let i = 0; i < 16; i++) {
+                randomConf += Math.floor(Math.random() * 10);
+            }
+            document.getElementById('input-conf-no').value = randomConf;
+
+            let randomExt = '';
+            for (let i = 0; i < 4; i++) {
+                randomExt += Math.floor(Math.random() * 10);
+            }
+            document.getElementById('rand-phone-ext').innerText = randomExt;
+
+            updateVoucher();
+        }
+
+        // ฟังก์ชันอัปเดตข้อมูลแสดงผลแบบ Real-time
+        function updateVoucher() {
+            document.getElementById('view-ref').innerText = document.getElementById('input-ref').value;
+            document.getElementById('view-issued-date').innerText = document.getElementById('input-issued-date').value;
+            document.getElementById('view-hotel-name').innerText = document.getElementById('input-hotel-name').value;
+            document.getElementById('view-hotel-address').innerText = document.getElementById('input-hotel-address').value;
+            document.getElementById('view-hotel-phone').innerText = document.getElementById('input-hotel-phone').value;
+            document.getElementById('view-checkin').innerText = document.getElementById('input-checkin').value;
+            document.getElementById('view-checkout').innerText = document.getElementById('input-checkout').value;
+            document.getElementById('view-room-type').innerText = document.getElementById('input-room-type').value;
+            document.getElementById('view-conf-no').innerText = document.getElementById('input-conf-no').value;
+
+            const guests = [
+                { name: document.getElementById('input-guest1').value, pass: document.getElementById('input-pass1').value },
+                { name: document.getElementById('input-guest2').value, pass: document.getElementById('input-pass2').value },
+                { name: document.getElementById('input-guest3').value, pass: document.getElementById('input-pass3').value }
+            ];
+
+            let tbodyHtml = '';
+            let count = 1;
+            guests.forEach(g => {
+                if (g.name.trim() !== '') {
+                    tbodyHtml += `
+                        <tr>
+                            <td class="border border-gray-300 px-3 py-2 text-center font-semibold text-gray-600">${count++}</td>
+                            <td class="border border-gray-300 px-3 py-2 font-bold text-gray-900">${g.name}</td>
+                            <td class="border border-gray-300 px-3 py-2 font-mono text-gray-800">${g.pass}</td>
+                        </tr>
+                    `;
+                }
+            });
+            document.getElementById('view-guest-tbody').innerHTML = tbodyHtml;
+        }
+
+        // ผูก Event ให้ช่องกรอกข้อมูลทั้งหมด
+        document.querySelectorAll('input, textarea').forEach(el => {
+            el.addEventListener('input', updateVoucher);
+        });
+
+        // เมื่อเปิดหน้าเว็บครั้งแรก ให้โหลดข้อมูลที่พักแรกและสุ่มข้อมูลเบื้องต้น
+        window.onload = function() {
+            onHotelSelect();
+            generateRandomData();
+        };
+    </script>
+</body>
+</html>

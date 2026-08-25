@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>โปรแกรมแปลบัตร ปชช. จีน</title>
+    <!-- โหลด Tailwind CSS ผ่าน CDN เพื่อให้หน้าตาออกมาสวยงามเหมือนเดิม -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @page {
+            size: A4;
+            margin: 20mm;
+        }
+        
+        /* ซ่อนส่วนอื่นๆ เวลาสั่งปริ้น */
+        @media print {
+            body, html {
+                margin: 0 !important;
+                padding: 0 !important;
+                background-color: white !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-area {
+                width: 100% !important;
+                height: 100% !important;
+                overflow: visible !important;
+                background: white !important;
+                padding: 0 !important;
+            }
+            .a4-page {
+                box-shadow: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 210mm !important;
+            }
+            .card, .circular-stamp, .straight-stamp {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+
+        /* รูปแบบเฉพาะของหน้าเอกสารแปล */
+        .a4-page {
+            background-color: white;
+            width: 210mm;
+            min-height: 297mm;
+            padding: 20mm;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            box-sizing: border-box;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            color: #222;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        .header-title {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            color: #111;
+        }
+
+        .header-subtitle {
+            text-align: center;
+            font-size: 14px;
+            color: #555;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #333;
+            padding-bottom: 10px;
+        }
+
+        .card-container { display: flex; flex-direction: column; align-items: center; gap: 30px; }
+        .card-wrapper { display: flex; flex-direction: column; align-items: center; width: 100%; }
+        
+        .card-label {
+            font-size: 14px;
+            font-weight: bold;
+            color: #444;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .card {
+            width: 140mm;
+            height: 88mm;
+            border: 1.5px solid #bbb;
+            border-radius: 12px;
+            padding: 10mm;
+            box-sizing: border-box;
+            position: relative;
+            background: #fff;
+            background-image: radial-gradient(#e5e5f7 1px, transparent 1px);
+            background-size: 10px 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+        }
+
+        .front-layout, .back-layout { display: flex; flex-direction: column; height: 100%; justify-content: space-between; }
+        .front-top { display: flex; justify-content: space-between; align-items: flex-start; }
+        .front-details { flex-grow: 1; padding-right: 5mm; }
+        
+        .data-row { display: flex; align-items: flex-start; margin-bottom: 5mm; }
+        
+        .label-text {
+            color: #0033cc;
+            font-size: 13px;
+            width: 20mm;
+            flex-shrink: 0;
+            padding-top: 1px;
+            font-weight: 500;
+        }
+
+        .value-text {
+            font-size: 16px;
+            font-weight: bold;
+            flex-grow: 1;
+            line-height: 1.3;
+            color: #000;
+        }
+
+        .inline-group { display: flex; gap: 5mm; }
+        .inline-group .label-text { width: 16mm; }
+
+        .front-photo {
+            width: 28mm;
+            height: 38mm;
+            border: 1px solid #999;
+            background-color: #f4f4f4;
+            display: flex; align-items: center; justify-content: center;
+            color: #888; font-size: 11px; flex-shrink: 0;
+            margin-top: 2mm; margin-right: 2mm;
+        }
+
+        .id-number-row { display: flex; align-items: center; margin-top: 5mm; }
+        .id-number-row .label-text { width: 45mm; }
+        .id-number-value { font-size: 21px; font-weight: bold; letter-spacing: 2px; color: #000; }
+
+        .back-top { text-align: center; padding-top: 2mm; }
+        .emblem-placeholder {
+            width: 28mm; height: 28mm; margin: 0 auto 4mm auto;
+            border-radius: 50%; border: 2px dashed #e74c3c;
+            display: flex; align-items: center; justify-content: center;
+            color: #e74c3c; font-size: 11px; font-weight: bold; text-align: center;
+        }
+
+        .back-header-1 { font-size: 16px; font-weight: bold; letter-spacing: 1px; margin-bottom: 2mm; color: #333; }
+        .back-header-2 { font-size: 24px; font-weight: bold; letter-spacing: 2px; color: #111; }
+        
+        .back-bottom { margin-bottom: 2mm; }
+        .back-data-row { display: flex; margin-bottom: 4mm; align-items: center; }
+        .back-label { font-size: 13px; color: #0033cc; width: 35mm; font-weight: 500; }
+        .back-value { font-size: 15px; font-weight: bold; color: #000; }
+
+        /* การจัดวางตราประทับ WISOODKRUB */
+        .certification-section {
+            margin-top: auto;
+            padding-top: 20mm;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .stamp-box { display: flex; align-items: center; justify-content: center; padding-left: 10mm; }
+        
+        .circular-stamp {
+            width: 42mm; height: 42mm;
+            border: 2px solid #0033cc; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: #0033cc; font-weight: bold; text-align: center;
+            position: relative; padding: 5px; box-sizing: border-box;
+        }
+        .circular-stamp::after {
+            content: ''; position: absolute; top: 3px; left: 3px; right: 3px; bottom: 3px;
+            border: 1px solid #0033cc; border-radius: 50%;
+        }
+        .circular-text { font-size: 11px; line-height: 1.3; z-index: 2; letter-spacing: 0.5px; }
+        .circular-text .star { font-size: 9px; margin: 2px 0; display: inline-block; }
+
+        .signature-box { width: 75mm; display: flex; flex-direction: column; align-items: center; }
+        .straight-stamp {
+            color: #0033cc; font-size: 15px; font-weight: bold; text-transform: uppercase;
+            letter-spacing: 1px; border: 2px solid #0033cc; padding: 8px 12px;
+            border-radius: 4px; margin-bottom: 25px; text-align: center; width: 100%; box-sizing: border-box;
+        }
+        .signature-space { border-bottom: 1px dashed #333; width: 100%; margin-bottom: 8px; }
+        .signature-details { font-size: 13px; color: #222; line-height: 1.6; text-align: center; width: 100%; }
+    </style>
+</head>
+<body class="flex h-screen w-full bg-gray-100 font-sans overflow-hidden">
+
+    <a href="index.html" class="no-print fixed bottom-4 left-4 z-[9999] bg-slate-900 text-white text-sm font-semibold px-4 py-2.5 rounded-full shadow-lg hover:bg-slate-800">← หน้าหลัก</a>
+
+    <!-- --- ส่วนฟอร์มกรอกข้อมูล (ด้านซ้าย) --- -->
+    <div class="w-1/3 min-w-[320px] bg-white border-r border-gray-200 p-6 flex flex-col shadow-lg z-10 no-print overflow-y-auto">
+        <div class="mb-6">
+            <h2 class="text-xl font-bold text-gray-800 flex items-center">
+                <span class="text-blue-600 mr-2">🇹🇭</span>
+                โปรแกรมแปลบัตร ปชช.
+            </h2>
+            <p class="text-sm text-gray-500 mt-1">กรอกข้อมูลด้านล่างเพื่ออัปเดตเอกสารอัตโนมัติ</p>
+        </div>
+
+        <div class="flex-grow space-y-4">
+            <!-- ข้อมูลบุคคล -->
+            <div class="bg-gray-50 p-4 rounded-lg border border-gray-100">
+                <h3 class="text-sm font-semibold text-gray-700 mb-3 uppercase tracking-wider">ข้อมูลบุคคล (Front)</h3>
+                
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Name (ชื่อ-นามสกุล)</label>
+                        <input type="text" id="input-name" value="Zeng Donglin" oninput="updatePreview()" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    </div>
+
+                    <div class="flex gap-3">
+                        <div class="flex-1">
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Sex (เพศ)</label>
+                            <select id="input-sex" onchange="updatePreview()" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="Male" selected>Male</option>
+                                <option value="Female">Female</option>
+                            </select>
+                        </div>
+                        <div class="flex-1">
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Ethnicity (ชนชาติ)</label>
+                            <input type="text" id="input-ethnicity" value="Han" oninput="updatePreview()" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Birth (วันเกิด Y/M/D)</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="input-birthYear" placeholder="Year" value="1968" oninput="updatePreview()" class="w-1/3 px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                            <input type="text" id="input-birthMonth" placeholder="Month" value="11" oninput="updatePreview()" class="w-1/3 px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                            <input type="text" id="input-birthDay" placeholder="Day" value="15" oninput="updatePreview()" class="w-1/3 px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Address (ที่อยู่)</label>
+                        <textarea id="input-address" rows="3" oninput="updatePreview()" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">No. 3 Yansheng Group, Caotang Village, Shetianqiao Town, Shaodong County, Hunan Province</textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Citizen Identity Number (เลขบัตร)</label>
+                        <input type="text" id="input-idNumber" value="430521196811156137" oninput="updatePreview()" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- ข้อมูลบัตร -->
+            <div class="bg-gray-50 p-4 rounded-lg border border-gray-100">
+                <h3 class="text-sm font-semibold text-gray-700 mb-3 uppercase tracking-wider">ข้อมูลบัตร (Back)</h3>
+                
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Issuing Authority (หน่วยงานที่ออกบัตร)</label>
+                        <input type="text" id="input-authority" value="Shaodong County Public Security Bureau" oninput="updatePreview()" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Validity Period (วันหมดอายุ)</label>
+                        <input type="text" id="input-validity" value="2009.04.14 - 2029.04.14" oninput="updatePreview()" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ปุ่มพิมพ์ -->
+        <div class="pt-6 border-t border-gray-200 mt-4">
+            <button onclick="window.print()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded shadow transition-colors flex items-center justify-center">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                พิมพ์เอกสาร (Print)
+            </button>
+            <p class="text-xs text-center text-gray-400 mt-2">เมื่อสั่งพิมพ์ เมนูนี้จะถูกซ่อนอัตโนมัติ</p>
+        </div>
+    </div>
+
+    <!-- --- ส่วนแสดงผลตัวอย่าง A4 (ด้านขวา) --- -->
+    <div class="print-area flex-1 overflow-y-auto bg-[#e0e5ec] p-8 flex justify-center items-start">
+        
+        <div class="a4-page">
+            <div class="header-title">Translation of Identity Document</div>
+            <div class="header-subtitle">People's Republic of China Resident Identity Card</div>
+
+            <div class="card-container">
+                <!-- Front of ID Card -->
+                <div class="card-wrapper">
+                    <div class="card-label">Front (Personal Information)</div>
+                    <div class="card">
+                        <div class="front-layout">
+                            <div class="front-top">
+                                <div class="front-details">
+                                    <div class="data-row">
+                                        <div class="label-text">Name</div>
+                                        <div class="value-text" id="preview-name">Zeng Donglin</div>
+                                    </div>
+
+                                    <div class="inline-group">
+                                        <div class="data-row" style="flex: 1;">
+                                            <div class="label-text">Sex</div>
+                                            <div class="value-text" id="preview-sex">Male</div>
+                                        </div>
+                                        <div class="data-row" style="flex: 1.5;">
+                                            <div class="label-text" style="width: 18mm;">Ethnicity</div>
+                                            <div class="value-text" id="preview-ethnicity">Han</div>
+                                        </div>
+                                    </div>
+
+                                    <div class="data-row">
+                                        <div class="label-text">Birth</div>
+                                        <div class="value-text" id="preview-birth">
+                                            1968 Y &nbsp; 11 M &nbsp; 15 D
+                                        </div>
+                                    </div>
+
+                                    <div class="data-row">
+                                        <div class="label-text">Address</div>
+                                        <div class="value-text" id="preview-address">No. 3 Yansheng Group, Caotang Village, Shetianqiao Town, Shaodong County, Hunan Province</div>
+                                    </div>
+                                </div>
+                                <div class="front-photo">
+                                    <span>[Photo]</span>
+                                </div>
+                            </div>
+                            <div class="id-number-row">
+                                <div class="label-text">Citizen Identity Number</div>
+                                <div class="id-number-value" id="preview-idNumber">430521196811156137</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Back of ID Card -->
+                <div class="card-wrapper">
+                    <div class="card-label">Back (Card Information)</div>
+                    <div class="card">
+                        <div class="back-layout">
+                            <div class="back-top">
+                                <div class="emblem-placeholder">
+                                    [National<br/>Emblem]
+                                </div>
+                                <div class="back-header-1">PEOPLE'S REPUBLIC OF CHINA</div>
+                                <div class="back-header-2">RESIDENT IDENTITY CARD</div>
+                            </div>
+                            <div class="back-bottom">
+                                <div class="back-data-row">
+                                    <div class="back-label">Issuing Authority</div>
+                                    <div class="back-value" id="preview-authority">Shaodong County Public Security Bureau</div>
+                                </div>
+                                <div class="back-data-row">
+                                    <div class="back-label">Validity Period</div>
+                                    <div class="back-value" id="preview-validity">2009.04.14 - 2029.04.14</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Certification Footer Block (WISOODKRUB) -->
+            <div class="certification-section">
+                <!-- Circular Stamp -->
+                <div class="stamp-box">
+                    <div class="circular-stamp">
+                        <div class="circular-text">
+                            WISOODKRUB<br/>
+                            <span class="star">★</span><br/>
+                            CERTIFIED<br/>CORRECT<br/>TRANSLATION<br/>
+                            <span class="star">★</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Straight Stamp & Signature -->
+                <div class="signature-box">
+                    <div class="straight-stamp">
+                        Certified Correct Translation
+                    </div>
+                    
+                    <div class="signature-space"></div>
+                    
+                    <div class="signature-details">
+                        ( Nipawadee Tangseng )<br/>
+                        <strong>WISOODKRUB TRANSLATION SERVICE</strong><br/>
+                        Tel. +66849945166<br/>
+                        e-mail : services@worksync.net
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- สคริปต์เพื่อให้พิมพ์ข้อมูลแล้วอัปเดตแบบเรียลไทม์ -->
+    <script>
+        function updatePreview() {
+            // อัปเดตข้อมูลทั่วไป
+            document.getElementById('preview-name').innerText = document.getElementById('input-name').value || '-';
+            document.getElementById('preview-sex').innerText = document.getElementById('input-sex').value || '-';
+            document.getElementById('preview-ethnicity').innerText = document.getElementById('input-ethnicity').value || '-';
+            document.getElementById('preview-address').innerText = document.getElementById('input-address').value || '-';
+            document.getElementById('preview-idNumber').innerText = document.getElementById('input-idNumber').value || '-';
+            document.getElementById('preview-authority').innerText = document.getElementById('input-authority').value || '-';
+            document.getElementById('preview-validity').innerText = document.getElementById('input-validity').value || '-';
+
+            // อัปเดตวันเกิด (เอา ปี เดือน วัน มาต่อกัน)
+            const y = document.getElementById('input-birthYear').value || 'YYYY';
+            const m = document.getElementById('input-birthMonth').value || 'MM';
+            const d = document.getElementById('input-birthDay').value || 'DD';
+            document.getElementById('preview-birth').innerHTML = y + ' Y &nbsp; ' + m + ' M &nbsp; ' + d + ' D';
+        }
+        
+        // รันฟังก์ชันหนึ่งครั้งตอนเปิดหน้าเว็บเพื่อให้ข้อมูลเริ่มต้นแสดงผล
+        updatePreview();
+    </script>
+</body>
+</html>

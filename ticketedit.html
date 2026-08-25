@@ -1,0 +1,2573 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flight Itinerary Generator for Visa Application</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans SC', sans-serif;
+        }
+
+        /* Paper Simulation styling for Screen */
+        .a4-page {
+            width: 210mm;
+            min-height: 297mm;
+            padding: 15mm 20mm;
+            margin: auto;
+            background: white;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            position: relative;
+            box-sizing: border-box;
+        }
+
+        /* Mono typography for ticket numbers and PNRs */
+        .font-mono-code {
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        /* Print Specific Styling */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 10mm 12mm;
+            }
+            body {
+                background: white !important;
+                color: black !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-container {
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+            }
+            .a4-page {
+                width: 100% !important;
+                min-height: auto !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+
+<a href="index.html" class="no-print fixed bottom-4 left-4 z-[9999] bg-slate-900 text-white text-sm font-semibold px-4 py-2.5 rounded-full shadow-lg hover:bg-slate-800">← หน้าหลัก</a>
+
+<header class="no-print bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-50 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+        <div class="flex items-center space-x-3">
+            <div class="bg-blue-600 text-white p-2 rounded-lg flex items-center justify-center shadow-inner">
+                <i class="fa-solid fa-plane-departure text-xl"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold tracking-tight leading-tight">Flight Itinerary Generator</h1>
+                <p class="text-xs text-slate-400">ระบบสร้างเอกสารยืนยันตั๋วเครื่องบินสำหรับประกอบการยื่นวีซ่า</p>
+            </div>
+        </div>
+        <div class="flex items-center space-x-2">
+            <button onclick="fillSampleData()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg border border-slate-700 transition flex items-center gap-1.5">
+                <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i> โหลดข้อมูลตัวอย่าง
+            </button>
+            <button onclick="randomizeAll()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg border border-slate-700 transition flex items-center gap-1.5">
+                <i class="fa-solid fa-shuffle text-emerald-400"></i> สุ่ม PNR/Ticket/ราคา
+            </button>
+            <button onclick="window.print()" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-lg shadow-lg shadow-blue-600/30 transition flex items-center gap-2">
+                <i class="fa-solid fa-print"></i> พิมพ์ / บันทึก PDF
+            </button>
+        </div>
+    </div>
+</header>
+
+<main class="max-w-[1600px] mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 print-container">
+
+    <!-- LEFT SIDEBAR: EDIT FORM -->
+    <div class="no-print lg:col-span-5 space-y-5 overflow-y-auto max-h-[calc(100vh-90px)] pr-1">
+        
+        <!-- TEMPLATE STYLE SELECTOR -->
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-2">รูปแบบเอกสาร (Document Template Style)</label>
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-2">
+                <button type="button" onclick="setTemplate('classic')" id="btn-tpl-classic" class="p-3 border-2 border-blue-600 bg-blue-50 text-blue-700 rounded-lg text-xs font-semibold flex flex-col items-center gap-1 transition template-btn">
+                    <i class="fa-solid fa-file-invoice text-lg"></i>
+                    <span>IATA GDS Classic</span>
+                    <span class="text-[10px] text-slate-500 font-normal opacity-80">(ตารางดั้งเดิม)</span>
+                </button>
+                <button type="button" onclick="setTemplate('airline')" id="btn-tpl-airline" class="p-3 border-2 border-slate-200 bg-white text-slate-600 rounded-lg text-xs font-semibold flex flex-col items-center gap-1 hover:border-slate-300 transition template-btn">
+                    <i class="fa-solid fa-plane-up text-lg"></i>
+                    <span>Airline Formal</span>
+                    <span class="text-[10px] text-slate-500 font-normal opacity-80">(ทางการสายการบิน)</span>
+                </button>
+                <button type="button" onclick="setTemplate('agent-modern')" id="btn-tpl-agent-modern" class="p-3 border-2 border-slate-200 bg-white text-slate-600 rounded-lg text-xs font-semibold flex flex-col items-center gap-1 hover:border-slate-300 transition template-btn">
+                    <i class="fa-solid fa-leaf text-lg"></i>
+                    <span>Modern Agent</span>
+                    <span class="text-[10px] text-slate-500 font-normal opacity-80">(สไตล์โมเดิร์น)</span>
+                </button>
+                <button type="button" onclick="setTemplate('premium')" id="btn-tpl-premium" class="p-3 border-2 border-slate-200 bg-white text-slate-600 rounded-lg text-xs font-semibold flex flex-col items-center gap-1 hover:border-slate-300 transition template-btn">
+                    <i class="fa-solid fa-crown text-lg"></i>
+                    <span>Premium E-Ticket</span>
+                    <span class="text-[10px] text-slate-500 font-normal opacity-80">(ตั๋วพรีเมียม)</span>
+                </button>
+                <button type="button" onclick="setTemplate('ota')" id="btn-tpl-ota" class="p-3 border-2 border-slate-200 bg-white text-slate-600 rounded-lg text-xs font-semibold flex flex-col items-center gap-1 hover:border-slate-300 transition template-btn">
+                    <i class="fa-solid fa-globe text-lg"></i>
+                    <span>OTA Platform</span>
+                    <span class="text-[10px] text-slate-500 font-normal opacity-80">(เว็บจองออนไลน์)</span>
+                </button>
+                <!-- 4 NEW TEMPLATES -->
+                <button type="button" onclick="setTemplate('minimalist')" id="btn-tpl-minimalist" class="p-3 border-2 border-slate-200 bg-white text-slate-600 rounded-lg text-xs font-semibold flex flex-col items-center gap-1 hover:border-slate-300 transition template-btn">
+                    <i class="fa-solid fa-align-left text-lg"></i>
+                    <span>Minimalist Clean</span>
+                    <span class="text-[10px] text-slate-500 font-normal opacity-80">(เรียบหรู มินิมอล)</span>
+                </button>
+                <button type="button" onclick="setTemplate('corporate')" id="btn-tpl-corporate" class="p-3 border-2 border-slate-200 bg-white text-slate-600 rounded-lg text-xs font-semibold flex flex-col items-center gap-1 hover:border-slate-300 transition template-btn">
+                    <i class="fa-solid fa-briefcase text-lg"></i>
+                    <span>Corporate Business</span>
+                    <span class="text-[10px] text-slate-500 font-normal opacity-80">(ทางการ องค์กรธุรกิจ)</span>
+                </button>
+                <button type="button" onclick="setTemplate('boarding-pass')" id="btn-tpl-boarding-pass" class="p-3 border-2 border-slate-200 bg-white text-slate-600 rounded-lg text-xs font-semibold flex flex-col items-center gap-1 hover:border-slate-300 transition template-btn">
+                    <i class="fa-solid fa-ticket-simple text-lg"></i>
+                    <span>Ticket Stub</span>
+                    <span class="text-[10px] text-slate-500 font-normal opacity-80">(สไตล์บอร์ดดิ้งพาส)</span>
+                </button>
+                <button type="button" onclick="setTemplate('app-card')" id="btn-tpl-app-card" class="p-3 border-2 border-slate-200 bg-white text-slate-600 rounded-lg text-xs font-semibold flex flex-col items-center gap-1 hover:border-slate-300 transition template-btn">
+                    <i class="fa-solid fa-mobile-screen text-lg"></i>
+                    <span>Modern App</span>
+                    <span class="text-[10px] text-slate-500 font-normal opacity-80">(สไตล์แอปมือถือ)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- PASSENGER & BOOKING INFO -->
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+            <h2 class="text-sm font-bold text-slate-800 border-b pb-2 flex items-center gap-2">
+                <i class="fa-solid fa-user-tag text-blue-600"></i> ข้อมูลผู้เดินทาง & การจอง (Passenger & Booking)
+            </h2>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[11px] font-medium text-slate-600 mb-1">ชื่อผู้เดินทาง (NAME / 旅客)</label>
+                    <input type="text" id="passengerName" class="w-full text-xs p-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="ZHANG/PENG MR" oninput="renderItinerary()">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-slate-600 mb-1">เลขหนังสือเดินทาง/บัตร (ID NBR)</label>
+                    <input type="text" id="idNumber" class="w-full text-xs p-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="ER3984038" oninput="renderItinerary()">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-slate-600 mb-1">GDS PNR (预定编码)</label>
+                    <input type="text" id="gdsPnr" class="w-full text-xs p-2 border border-slate-300 rounded-md font-mono focus:ring-2 focus:ring-blue-500 focus:outline-none uppercase" placeholder="XY5FCQ" oninput="renderItinerary()">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-slate-600 mb-1">Airline PNR (航司预定编号)</label>
+                    <input type="text" id="airlinePnr" class="w-full text-xs p-2 border border-slate-300 rounded-md font-mono focus:ring-2 focus:ring-blue-500 focus:outline-none uppercase" placeholder="PJGTLB" oninput="renderItinerary()">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-slate-600 mb-1">เลขตั๋ว (ETKT NBR / 票号)</label>
+                    <input type="text" id="etktNbr" class="w-full text-xs p-2 border border-slate-300 rounded-md font-mono focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="3170249053186" oninput="renderItinerary()">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-slate-600 mb-1">วันออกตั๋ว (DATE OF ISSUE)</label>
+                    <input type="text" id="issueDate" class="w-full text-xs p-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="21Aug26" oninput="renderItinerary()">
+                </div>
+            </div>
+        </div>
+
+        <!-- ISSUING AGENT INFO -->
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+            <h2 class="text-sm font-bold text-slate-800 border-b pb-2 flex items-center gap-2">
+                <i class="fa-solid fa-building text-blue-600"></i> ตัวแทนจำหน่าย & สายการบิน (Issuing Agent)
+            </h2>
+            <div class="grid grid-cols-2 gap-3">
+                <div class="col-span-2">
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block text-[11px] font-medium text-slate-600">ตัวแทนออกตั๋ว (ISSUING AGENT / 代理商)</label>
+                        <span class="text-[10px] text-blue-600 font-semibold bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">
+                            <i class="fa-solid fa-link text-[9px]"></i> ซิงก์ IATA/Tel อัตโนมัติ
+                        </span>
+                    </div>
+                    <select id="issuingAgent" onchange="handleAgentChange()" class="w-full text-xs p-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white font-medium">
+                        <option value="阿斯兰航空服务(上海)有限公司">阿斯兰航空服务(上海)有限公司 (Aslan Air Services Shanghai)</option>
+                        <option value="上海携程商务有限公司">上海携程商务有限公司 (Ctrip Travel Shanghai)</option>
+                        <option value="同程网络科技股份有限公司">同程网络科技股份有限公司 (Tongcheng Travel)</option>
+                        <option value="北京去哪儿信息技术有限公司">北京去哪儿信息技术有限公司 (Qunar Travel)</option>
+                        <option value="浙江飞猪网络技术有限公司">浙江飞猪网络技术有限公司 (Fliggy Travel)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-slate-600 mb-1">
+                        สายการบินผู้ออกตั๋ว (ISSUING AIRLINE)
+                        <span class="text-[10px] text-blue-600 font-normal ml-1">(เปลี่ยนอัตโนมัติตามเที่ยวบิน)</span>
+                    </label>
+                    <select id="issuingAirline" onchange="renderItinerary()" class="w-full text-xs p-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white font-semibold text-blue-900">
+                        <option value="China Southern Airlines">China Southern Airlines (CZ)</option>
+                        <option value="China Eastern Airlines">China Eastern Airlines (MU)</option>
+                        <option value="Chengdu Airlines">Chengdu Airlines (EU)</option>
+                        <option value="Shenzhen Airlines">Shenzhen Airlines (ZH)</option>
+                        <option value="Spring Airlines">Spring Airlines (9C)</option>
+                        <option value="9 Air">9 Air (AQ)</option>
+                        <option value="Air China">Air China (CA)</option>
+                        <option value="Thai Airways">Thai Airways (TG)</option>
+                        <option value="Sichuan Airlines">Sichuan Airlines (3U)</option>
+                        <option value="Shanghai Airlines">Shanghai Airlines (FM)</option>
+                        <option value="Hainan Airlines">Hainan Airlines (HU)</option>
+                        <option value="Thai AirAsia">Thai AirAsia (FD)</option>
+                        <option value="Thai Lion Air">Thai Lion Air (SL)</option>
+                        <option value="Thai VietJet">Thai VietJet (VZ)</option>
+                        <option value="Kenya Airways">Kenya Airways (KQ)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-slate-600 mb-1">รหัส IATA (IATA CODE)</label>
+                    <input type="text" id="iataCode" class="w-full text-xs p-2 border border-slate-300 rounded-md font-mono focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="62947083" oninput="renderItinerary()">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-slate-600 mb-1">เบอร์โทรศัพท์ (TEL)</label>
+                    <input type="text" id="agentTel" class="w-full text-xs p-2 border border-slate-300 rounded-md font-mono focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="057188139900" oninput="renderItinerary()">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-slate-600 mb-1">แฟกซ์ (FAX)</label>
+                    <input type="text" id="agentFax" class="w-full text-xs p-2 border border-slate-300 rounded-md font-mono focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="--" oninput="renderItinerary()">
+                </div>
+            </div>
+        </div>
+
+        <!-- FLIGHT SEGMENTS EDITOR -->
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-4">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-plane text-blue-600"></i> เที่ยวบิน (Flight Segments)
+                </h2>
+                <button type="button" onclick="addFlightSegment()" class="text-xs bg-emerald-50 text-emerald-600 border border-emerald-200 px-2.5 py-1 rounded-md font-semibold hover:bg-emerald-100 flex items-center gap-1 transition">
+                    <i class="fa-solid fa-plus text-[10px]"></i> เพิ่มเที่ยวบิน
+                </button>
+            </div>
+
+            <div id="segmentsContainer" class="space-y-4">
+                <!-- Dynamic Segments Injected Here -->
+            </div>
+        </div>
+
+        <!-- FARE & PAYMENT INFO -->
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-receipt text-blue-600"></i> ราคาและค่าธรรมเนียม (Fare & Payment)
+                </h2>
+                <button type="button" onclick="randomizePricing()" class="text-xs bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded font-semibold hover:bg-amber-100 flex items-center gap-1 transition">
+                    <i class="fa-solid fa-calculator text-[10px]"></i> สุ่มราคา & ภาษี
+                </button>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[11px] font-medium text-slate-600 mb-1">สกุลเงิน (Currency)</label>
+                    <input type="text" id="currency" class="w-full text-xs p-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="CNY" oninput="renderItinerary()">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-slate-600 mb-1">วิธีการชำระ (FORM OF PAYMENT)</label>
+                    <input type="text" id="formOfPayment" class="w-full text-xs p-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="CASH" oninput="renderItinerary()">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-slate-600 mb-1">ราคาค่าตั๋ว (FARE)</label>
+                    <input type="number" id="fareAmount" class="w-full text-xs p-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="566" oninput="calculateTotalFromInput()">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-slate-600 mb-1">ภาษี/ค่าธรรมเนียม (TAX ~8-13%)</label>
+                    <input type="number" id="taxAmount" class="w-full text-xs p-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="52" oninput="calculateTotalFromInput()">
+                </div>
+                <div class="col-span-2">
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block text-[11px] font-medium text-slate-600">ยอดรวมทั้งหมด (TOTAL = FARE + TAX)</label>
+                        <span id="taxRateBadge" class="text-[10px] text-emerald-600 font-semibold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">สัดส่วนภาษี: 9.19% ของราคาตั๋ว</span>
+                    </div>
+                    <input type="number" id="totalAmount" class="w-full text-xs p-2 border border-slate-300 rounded-md font-bold text-blue-700 bg-slate-50 focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="618" readonly oninput="renderItinerary()">
+                </div>
+            </div>
+        </div>
+
+        <!-- REMARKS & NOTICES -->
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+            <h2 class="text-sm font-bold text-slate-800 border-b pb-2 flex items-center gap-2">
+                <i class="fa-solid fa-triangle-exclamation text-blue-600"></i> หมายเหตุและข้อกำหนด (Notice & Restrictions)
+            </h2>
+            <div>
+                <textarea id="noticeText" rows="4" class="w-full text-xs p-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none" oninput="renderItinerary()"></textarea>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- RIGHT PREVIEW: LIVE A4 DOCUMENT DISPLAY -->
+    <div class="lg:col-span-7 flex justify-center items-start">
+        <div class="sticky top-20 w-full overflow-x-auto pb-8">
+            <!-- A4 Page Frame -->
+            <div id="itineraryPaper" class="a4-page text-slate-900 border border-slate-300 shadow-2xl">
+                <!-- Dynamic Content Injected Here -->
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<script>
+    const agentDataMap = {
+        "阿斯兰航空服务(上海)有限公司": {
+            iata: "62947083",
+            tel: "057188139900",
+            fax: "057188139901"
+        },
+        "上海携程商务有限公司": {
+            iata: "08308888",
+            tel: "400-830-6666",
+            fax: "021-34064880"
+        },
+        "同程网络科技股份有限公司": {
+            iata: "08332154",
+            tel: "95711",
+            fax: "--"
+        },
+        "北京去哪儿信息技术有限公司": {
+            iata: "08316289",
+            tel: "95117",
+            fax: "--"
+        },
+        "浙江飞猪网络技术有限公司": {
+            iata: "08341908",
+            tel: "9510208",
+            fax: "--"
+        }
+    };
+
+    const flightPresets = [
+        {
+            id: "EU2862",
+            origin: "CNX - Chiang Mai",
+            destination: "TFU - Chengdu Tianfu",
+            flightNo: "EU2862",
+            operatedBy: "Chengdu Airlines (เชิงตูแอร์ไลน์)",
+            airlineName: "Chengdu Airlines",
+            takeoffTime: "22:05",
+            arrivalTime: "01:20 +1",
+            aircraft: "A320",
+            terminal: "T2",
+            days: [3, 5, 0],
+            daysText: "พ, ศ, อา"
+        },
+        {
+            id: "MU5036_MON_SUN",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "TFU - Chengdu Tianfu",
+            flightNo: "MU5036",
+            operatedBy: "China Eastern Airlines (ไชนาอีสเทิร์นแอร์ไลน์)",
+            airlineName: "China Eastern Airlines",
+            takeoffTime: "19:15",
+            arrivalTime: "22:55",
+            aircraft: "A320",
+            terminal: "T1",
+            days: [1, 0],
+            daysText: "จ, อา"
+        },
+        {
+            id: "ZH310_MON",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "SZX - Shenzhen Bao'an",
+            flightNo: "ZH310",
+            operatedBy: "Shenzhen Airlines (เซินเจิ้นแอร์ไลน์)",
+            airlineName: "Shenzhen Airlines",
+            takeoffTime: "12:10",
+            arrivalTime: "15:50",
+            aircraft: "A320",
+            terminal: "T3",
+            days: [1],
+            daysText: "จ"
+        },
+        {
+            id: "MU2078",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "CAN - Guangzhou Baiyun",
+            flightNo: "MU2078",
+            operatedBy: "China Eastern Airlines (ไชนาอีสเทิร์นแอร์ไลน์)",
+            airlineName: "China Eastern Airlines",
+            takeoffTime: "03:00",
+            arrivalTime: "06:45",
+            aircraft: "A320",
+            terminal: "T1",
+            days: [1, 2, 4, 5, 0],
+            daysText: "จ, อ, พฤ, ศ, อา"
+        },
+        {
+            id: "ZH310_TUE_THU_SAT",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "SZX - Shenzhen Bao'an",
+            flightNo: "ZH310",
+            operatedBy: "Shenzhen Airlines (เซินเจิ้นแอร์ไลน์)",
+            airlineName: "Shenzhen Airlines",
+            takeoffTime: "12:10",
+            arrivalTime: "15:55",
+            aircraft: "A320",
+            terminal: "T3",
+            days: [2, 4, 6],
+            daysText: "อ, พฤ, ส"
+        },
+        {
+            id: "CZ3034",
+            origin: "CNX - Chiang Mai",
+            destination: "CAN - Guangzhou Baiyun",
+            flightNo: "CZ3034",
+            operatedBy: "China Southern Airlines (ไชน่าเซาท์เทิร์น)",
+            airlineName: "China Southern Airlines",
+            takeoffTime: "18:50",
+            arrivalTime: "22:35",
+            aircraft: "A32N",
+            terminal: "T2",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "9C8934_TUE_THU_SAT_SUN",
+            origin: "CNX - Chiang Mai",
+            destination: "CAN - Guangzhou Baiyun",
+            flightNo: "9C8934",
+            operatedBy: "Spring Airlines (สายการบินสปริงแอร์ไลน์)",
+            airlineName: "Spring Airlines",
+            takeoffTime: "21:20",
+            arrivalTime: "01:05 +1",
+            aircraft: "A320",
+            terminal: "T1",
+            days: [2, 4, 6, 0],
+            daysText: "อ, พฤ, ส, อา"
+        },
+        {
+            id: "AQ1266",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "CAN - Guangzhou Baiyun",
+            flightNo: "AQ1266",
+            operatedBy: "9 Air",
+            airlineName: "9 Air",
+            takeoffTime: "00:40",
+            arrivalTime: "04:30",
+            aircraft: "B7M8",
+            terminal: "T1",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "AQ1268",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "CAN - Guangzhou Baiyun",
+            flightNo: "AQ1268",
+            operatedBy: "9 Air",
+            airlineName: "9 Air",
+            takeoffTime: "01:45",
+            arrivalTime: "05:35",
+            aircraft: "B738",
+            terminal: "T1",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "9C7420_TUE_THU_SUN",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "CAN - Guangzhou Baiyun",
+            flightNo: "9C7420",
+            operatedBy: "Spring Airlines (สายการบินสปริงแอร์ไลน์)",
+            airlineName: "Spring Airlines",
+            takeoffTime: "21:30",
+            arrivalTime: "01:20 +1",
+            aircraft: "A320",
+            terminal: "T1",
+            days: [2, 4, 0],
+            daysText: "อ, พฤ, อา"
+        },
+        {
+            id: "TG678",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "CAN - Guangzhou Baiyun",
+            flightNo: "TG678",
+            operatedBy: "Thai Airways (การบินไทย)",
+            airlineName: "Thai Airways",
+            takeoffTime: "16:00",
+            arrivalTime: "19:50",
+            aircraft: "A32Q",
+            terminal: "T1",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "CZ8076_MON_WED_FRI",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "SZX - Shenzhen Bao'an",
+            flightNo: "CZ8076",
+            operatedBy: "China Southern Airlines (ไชน่าเซาท์เทิร์น)",
+            airlineName: "China Southern Airlines",
+            takeoffTime: "12:20",
+            arrivalTime: "16:10",
+            aircraft: "A321",
+            terminal: "T3",
+            days: [1, 3, 5],
+            daysText: "จ, พ, ศ"
+        },
+        {
+            id: "SL902",
+            origin: "DMK - Bangkok Don Mueang",
+            destination: "SZX - Shenzhen Bao'an",
+            flightNo: "SL902",
+            operatedBy: "Thai Lion Air (ไทยไลอ้อนแอร์)",
+            airlineName: "Thai Lion Air",
+            takeoffTime: "22:40",
+            arrivalTime: "02:30 +1",
+            aircraft: "B738",
+            terminal: "T3",
+            days: [4, 0],
+            daysText: "พฤ, อา"
+        },
+        {
+            id: "CZ5096",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "CAN - Guangzhou Baiyun",
+            flightNo: "CZ5096",
+            operatedBy: "China Southern Airlines (ไชน่าเซาท์เทิร์น)",
+            airlineName: "China Southern Airlines",
+            takeoffTime: "15:10",
+            arrivalTime: "19:05",
+            aircraft: "B7M8",
+            terminal: "T2",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "KQ886_MON_TUE_THU",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "CAN - Guangzhou Baiyun",
+            flightNo: "KQ886",
+            operatedBy: "Kenya Airways (เคนย่าแอร์เวย์)",
+            airlineName: "Kenya Airways",
+            takeoffTime: "15:05",
+            arrivalTime: "19:00",
+            aircraft: "B788",
+            terminal: "T1",
+            days: [1, 2, 4],
+            daysText: "จ, อ, พฤ"
+        },
+        {
+            id: "AQ1280_TUE",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "CAN - Guangzhou Baiyun",
+            flightNo: "AQ1280",
+            operatedBy: "9 Air",
+            airlineName: "9 Air",
+            takeoffTime: "00:30",
+            arrivalTime: "04:25",
+            aircraft: "B738",
+            terminal: "T1",
+            days: [2],
+            daysText: "อ"
+        },
+        {
+            id: "CZ8080",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "CAN - Guangzhou Baiyun",
+            flightNo: "CZ8080",
+            operatedBy: "China Southern Airlines (ไชน่าเซาท์เทิร์น)",
+            airlineName: "China Southern Airlines",
+            takeoffTime: "12:45",
+            arrivalTime: "16:40",
+            aircraft: "A32N",
+            terminal: "T2",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "FD562",
+            origin: "DMK - Bangkok Don Mueang",
+            destination: "TFU - Chengdu Tianfu",
+            flightNo: "FD562",
+            operatedBy: "Thai AirAsia (ไทยแอร์เอเชีย)",
+            airlineName: "Thai AirAsia",
+            takeoffTime: "22:05",
+            arrivalTime: "02:00 +1",
+            aircraft: "A320",
+            terminal: "T2",
+            days: [2, 4, 6, 0],
+            daysText: "อ, พฤ, ส, อา"
+        },
+        {
+            id: "ZH310_WED_FRI_SUN",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "SZX - Shenzhen Bao'an",
+            flightNo: "ZH310",
+            operatedBy: "Shenzhen Airlines (เซินเจิ้นแอร์ไลน์)",
+            airlineName: "Shenzhen Airlines",
+            takeoffTime: "12:10",
+            arrivalTime: "16:05",
+            aircraft: "A320",
+            terminal: "T3",
+            days: [3, 5, 0],
+            daysText: "พ, ศ, อา"
+        },
+        {
+            id: "ZH308",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "SZX - Shenzhen Bao'an",
+            flightNo: "ZH308",
+            operatedBy: "Shenzhen Airlines (เซินเจิ้นแอร์ไลน์)",
+            airlineName: "Shenzhen Airlines",
+            takeoffTime: "19:15",
+            arrivalTime: "23:10",
+            aircraft: "A320",
+            terminal: "T3",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "ZH306",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "SZX - Shenzhen Bao'an",
+            flightNo: "ZH306",
+            operatedBy: "Shenzhen Airlines (เซินเจิ้นแอร์ไลน์)",
+            airlineName: "Shenzhen Airlines",
+            takeoffTime: "03:15",
+            arrivalTime: "07:10",
+            aircraft: "A320",
+            terminal: "T3",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "FD596",
+            origin: "DMK - Bangkok Don Mueang",
+            destination: "SZX - Shenzhen Bao'an",
+            flightNo: "FD596",
+            operatedBy: "Thai AirAsia (ไทยแอร์เอเชีย)",
+            airlineName: "Thai AirAsia",
+            takeoffTime: "18:30",
+            arrivalTime: "22:25",
+            aircraft: "A320",
+            terminal: "T3",
+            days: [1, 3, 5, 0],
+            daysText: "จ, พ, ศ, อา"
+        },
+        {
+            id: "TG668",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "CAN - Guangzhou Baiyun",
+            flightNo: "TG668",
+            operatedBy: "Thai Airways (การบินไทย)",
+            airlineName: "Thai Airways",
+            takeoffTime: "10:30",
+            arrivalTime: "14:30",
+            aircraft: "B772",
+            terminal: "T1",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "CZ8020",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "CAN - Guangzhou Baiyun",
+            flightNo: "CZ8020",
+            operatedBy: "China Southern Airlines (ไชน่าเซาท์เทิร์น)",
+            airlineName: "China Southern Airlines",
+            takeoffTime: "19:55",
+            arrivalTime: "23:55",
+            aircraft: "B7M8",
+            terminal: "T2",
+            days: [1, 2, 3, 4],
+            daysText: "จ, อ, พ, พฤ"
+        },
+        {
+            id: "CZ362",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "CAN - Guangzhou Baiyun",
+            flightNo: "CZ362",
+            operatedBy: "China Southern Airlines (ไชน่าเซาท์เทิร์น)",
+            airlineName: "China Southern Airlines",
+            takeoffTime: "08:20",
+            arrivalTime: "12:20",
+            aircraft: "A32Q",
+            terminal: "T2",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "SL900",
+            origin: "DMK - Bangkok Don Mueang",
+            destination: "CAN - Guangzhou Baiyun",
+            flightNo: "SL900",
+            operatedBy: "Thai Lion Air (ไทยไลอ้อนแอร์)",
+            airlineName: "Thai Lion Air",
+            takeoffTime: "21:40",
+            arrivalTime: "01:40 +1",
+            aircraft: "B738",
+            terminal: "T1",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "CZ358",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "CAN - Guangzhou Baiyun",
+            flightNo: "CZ358",
+            operatedBy: "China Southern Airlines (ไชน่าเซาท์เทิร์น)",
+            airlineName: "China Southern Airlines",
+            takeoffTime: "11:20",
+            arrivalTime: "15:20",
+            aircraft: "A32Q",
+            terminal: "T2",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "EU2868",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "TFU - Chengdu Tianfu",
+            flightNo: "EU2868",
+            operatedBy: "Chengdu Airlines (เชิงตูแอร์ไลน์)",
+            airlineName: "Chengdu Airlines",
+            takeoffTime: "21:30",
+            arrivalTime: "01:30 +1",
+            aircraft: "A320",
+            terminal: "T2",
+            days: [2, 4, 6],
+            daysText: "อ, พฤ, ส"
+        },
+        {
+            id: "SL932",
+            origin: "DMK - Bangkok Don Mueang",
+            destination: "TFU - Chengdu Tianfu",
+            flightNo: "SL932",
+            operatedBy: "Thai Lion Air (ไทยไลอ้อนแอร์)",
+            airlineName: "Thai Lion Air",
+            takeoffTime: "17:15",
+            arrivalTime: "21:15",
+            aircraft: "B739",
+            terminal: "T2",
+            days: [1, 2, 3, 5, 6, 0],
+            daysText: "จ, อ, พ, ศ, ส, อา"
+        },
+        {
+            id: "FD530",
+            origin: "DMK - Bangkok Don Mueang",
+            destination: "CAN - Guangzhou Baiyun",
+            flightNo: "FD530",
+            operatedBy: "Thai AirAsia (ไทยแอร์เอเชีย)",
+            airlineName: "Thai AirAsia",
+            takeoffTime: "19:05",
+            arrivalTime: "23:10",
+            aircraft: "A320",
+            terminal: "T1",
+            days: [1, 3, 5, 0],
+            daysText: "จ, พ, ศ, อา"
+        },
+        {
+            id: "3U3936_MON_TUE_WED_THU_SUN",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "TFU - Chengdu Tianfu",
+            flightNo: "3U3936",
+            operatedBy: "Sichuan Airlines (สายการบินซือชวนแอร์ไลน์)",
+            airlineName: "Sichuan Airlines",
+            takeoffTime: "18:05",
+            arrivalTime: "22:10",
+            aircraft: "A320",
+            terminal: "T2",
+            days: [1, 2, 3, 4, 0],
+            daysText: "จ, อ, พ, พฤ, อา"
+        },
+        {
+            id: "9C7502",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "TFU - Chengdu Tianfu",
+            flightNo: "9C7502",
+            operatedBy: "Spring Airlines (สายการบินสปริงแอร์ไลน์)",
+            airlineName: "Spring Airlines",
+            takeoffTime: "11:10",
+            arrivalTime: "15:15",
+            aircraft: "A320",
+            terminal: "T2",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "3U3938",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "TFU - Chengdu Tianfu",
+            flightNo: "3U3938",
+            operatedBy: "Sichuan Airlines (สายการบินซือชวนแอร์ไลน์)",
+            airlineName: "Sichuan Airlines",
+            takeoffTime: "01:10",
+            arrivalTime: "05:15",
+            aircraft: "A320",
+            terminal: "T2",
+            days: [1, 4, 5, 6, 0],
+            daysText: "จ, พฤ, ศ, ส, อา"
+        },
+        {
+            id: "TG618_MON_TUE_WED_FRI_SUN",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "TFU - Chengdu Tianfu",
+            flightNo: "TG618",
+            operatedBy: "Thai Airways (การบินไทย)",
+            airlineName: "Thai Airways",
+            takeoffTime: "10:15",
+            arrivalTime: "14:25",
+            aircraft: "B788",
+            terminal: "T2",
+            days: [1, 2, 3, 5, 0],
+            daysText: "จ, อ, พ, ศ, อา"
+        },
+        {
+            id: "CA472",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "TFU - Chengdu Tianfu",
+            flightNo: "CA472",
+            operatedBy: "Air China (แอร์ไชน่า)",
+            airlineName: "Air China",
+            takeoffTime: "18:20",
+            arrivalTime: "22:35",
+            aircraft: "A321",
+            terminal: "T2",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "3U3932",
+            origin: "HKT - Phuket",
+            destination: "TFU - Chengdu Tianfu",
+            flightNo: "3U3932",
+            operatedBy: "Sichuan Airlines (สายการบินซือชวนแอร์ไลน์)",
+            airlineName: "Sichuan Airlines",
+            takeoffTime: "19:05",
+            arrivalTime: "23:50",
+            aircraft: "A321",
+            terminal: "T2",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "MU206_MON_TUE_THU_FRI_SAT",
+            origin: "CNX - Chiang Mai",
+            destination: "PVG - Shanghai Pudong",
+            flightNo: "MU206",
+            operatedBy: "China Eastern Airlines (ไชนาอีสเทิร์นแอร์ไลน์)",
+            airlineName: "China Eastern Airlines",
+            takeoffTime: "14:55",
+            arrivalTime: "19:50",
+            aircraft: "B7M8",
+            terminal: "T1",
+            days: [1, 2, 4, 5, 6],
+            daysText: "จ, อ, พฤ, ศ, ส"
+        },
+        {
+            id: "CZ6064",
+            origin: "HKT - Phuket",
+            destination: "CAN - Guangzhou Baiyun",
+            flightNo: "CZ6064",
+            operatedBy: "China Southern Airlines (ไชน่าเซาท์เทิร์น)",
+            airlineName: "China Southern Airlines",
+            takeoffTime: "16:40",
+            arrivalTime: "21:40",
+            aircraft: "A32N",
+            terminal: "T2",
+            days: [1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส"
+        },
+        {
+            id: "MU7368",
+            origin: "CNX - Chiang Mai",
+            destination: "PVG - Shanghai Pudong",
+            flightNo: "MU7368",
+            operatedBy: "China Eastern Airlines (ไชนาอีสเทิร์นแอร์ไลน์)",
+            airlineName: "China Eastern Airlines",
+            takeoffTime: "00:30",
+            arrivalTime: "05:35",
+            aircraft: "A32N",
+            terminal: "T1",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "9C8512",
+            origin: "CNX - Chiang Mai",
+            destination: "PVG - Shanghai Pudong",
+            flightNo: "9C8512",
+            operatedBy: "Spring Airlines (สายการบินสปริงแอร์ไลน์)",
+            airlineName: "Spring Airlines",
+            takeoffTime: "08:45",
+            arrivalTime: "13:50",
+            aircraft: "A320",
+            terminal: "T2",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "CA414",
+            origin: "HKT - Phuket",
+            destination: "TFU - Chengdu Tianfu",
+            flightNo: "CA414",
+            operatedBy: "Air China (แอร์ไชน่า)",
+            airlineName: "Air China",
+            takeoffTime: "14:00",
+            arrivalTime: "19:10",
+            aircraft: "A32Q",
+            terminal: "T2",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "SL926",
+            origin: "DMK - Bangkok Don Mueang",
+            destination: "PVG - Shanghai Pudong",
+            flightNo: "SL926",
+            operatedBy: "Thai Lion Air (ไทยไลอ้อนแอร์)",
+            airlineName: "Thai Lion Air",
+            takeoffTime: "19:50",
+            arrivalTime: "01:05 +1",
+            aircraft: "B739",
+            terminal: "T2",
+            days: [2, 6],
+            daysText: "อ, ส"
+        },
+        {
+            id: "9C7282",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "PVG - Shanghai Pudong",
+            flightNo: "9C7282",
+            operatedBy: "Spring Airlines (สายการบินสปริงแอร์ไลน์)",
+            airlineName: "Spring Airlines",
+            takeoffTime: "18:30",
+            arrivalTime: "23:45",
+            aircraft: "A320",
+            terminal: "T2",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "TG662",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "PVG - Shanghai Pudong",
+            flightNo: "TG662",
+            operatedBy: "Thai Airways (การบินไทย)",
+            airlineName: "Thai Airways",
+            takeoffTime: "00:30",
+            arrivalTime: "05:45",
+            aircraft: "A359",
+            terminal: "T2",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "TG664",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "PVG - Shanghai Pudong",
+            flightNo: "TG664",
+            operatedBy: "Thai Airways (การบินไทย)",
+            airlineName: "Thai Airways",
+            takeoffTime: "10:45",
+            arrivalTime: "16:00",
+            aircraft: "A359",
+            terminal: "T2",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "FM854",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "PVG - Shanghai Pudong",
+            flightNo: "FM854",
+            operatedBy: "Shanghai Airlines (เชี่ยงไฮ้แอร์ไลน์)",
+            airlineName: "Shanghai Airlines",
+            takeoffTime: "11:50",
+            arrivalTime: "17:10",
+            aircraft: "B7M8",
+            terminal: "T1",
+            days: [1, 2, 3, 4, 0],
+            daysText: "จ, อ, พ, พฤ, อา"
+        },
+        {
+            id: "MU542",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "PVG - Shanghai Pudong",
+            flightNo: "MU542",
+            operatedBy: "China Eastern Airlines (ไชนาอีสเทิร์นแอร์ไลน์)",
+            airlineName: "China Eastern Airlines",
+            takeoffTime: "13:35",
+            arrivalTime: "18:55",
+            aircraft: "B789",
+            terminal: "T1",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "FM840",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "PVG - Shanghai Pudong",
+            flightNo: "FM840",
+            operatedBy: "Shanghai Airlines (เชี่ยงไฮ้แอร์ไลน์)",
+            airlineName: "Shanghai Airlines",
+            takeoffTime: "21:55",
+            arrivalTime: "03:20 +1",
+            aircraft: "B738",
+            terminal: "T1",
+            days: [2, 4, 5, 6, 0],
+            daysText: "อ, พฤ, ศ, ส, อา"
+        },
+        {
+            id: "MU548",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "PVG - Shanghai Pudong",
+            flightNo: "MU548",
+            operatedBy: "China Eastern Airlines (ไชนาอีสเทิร์นแอร์ไลน์)",
+            airlineName: "China Eastern Airlines",
+            takeoffTime: "02:10",
+            arrivalTime: "07:35",
+            aircraft: "B789",
+            terminal: "T1",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "9C7286",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "PVG - Shanghai Pudong",
+            flightNo: "9C7286",
+            operatedBy: "Spring Airlines (สายการบินสปริงแอร์ไลน์)",
+            airlineName: "Spring Airlines",
+            takeoffTime: "08:40",
+            arrivalTime: "14:10",
+            aircraft: "A320",
+            terminal: "T2",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "9C8756",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "PVG - Shanghai Pudong",
+            flightNo: "9C8756",
+            operatedBy: "Spring Airlines (สายการบินสปริงแอร์ไลน์)",
+            airlineName: "Spring Airlines",
+            takeoffTime: "02:35",
+            arrivalTime: "08:10",
+            aircraft: "A321",
+            terminal: "T2",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "MU7426",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "PVG - Shanghai Pudong",
+            flightNo: "MU7426",
+            operatedBy: "China Eastern Airlines (ไชนาอีสเทิร์นแอร์ไลน์)",
+            airlineName: "China Eastern Airlines",
+            takeoffTime: "03:15",
+            arrivalTime: "08:50",
+            aircraft: "A32N",
+            terminal: "T1",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "VZ3524",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "PVG - Shanghai Pudong",
+            flightNo: "VZ3524",
+            operatedBy: "Thai VietJet (ไทยเวียตเจ็ท)",
+            airlineName: "Thai VietJet",
+            takeoffTime: "20:05",
+            arrivalTime: "01:40 +1",
+            aircraft: "B737",
+            terminal: "T2",
+            days: [1, 3, 5, 0],
+            daysText: "จ, พ, ศ, อา"
+        },
+        {
+            id: "FM834",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "PVG - Shanghai Pudong",
+            flightNo: "FM834",
+            operatedBy: "Shanghai Airlines (เชี่ยงไฮ้แอร์ไลน์)",
+            airlineName: "Shanghai Airlines",
+            takeoffTime: "16:50",
+            arrivalTime: "22:25",
+            aircraft: "B738",
+            terminal: "T1",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "CA824",
+            origin: "CNX - Chiang Mai",
+            destination: "PEK - Beijing Capital",
+            flightNo: "CA824",
+            operatedBy: "Air China (แอร์ไชน่า)",
+            airlineName: "Air China",
+            takeoffTime: "23:05",
+            arrivalTime: "04:40 +1",
+            aircraft: "B738",
+            terminal: "T3",
+            days: [1, 2, 4, 6],
+            daysText: "จ, อ, พฤ, ส"
+        },
+        {
+            id: "TG674",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "PEK - Beijing Capital",
+            flightNo: "TG674",
+            operatedBy: "Thai Airways (การบินไทย)",
+            airlineName: "Thai Airways",
+            takeoffTime: "23:50",
+            arrivalTime: "05:30 +1",
+            aircraft: "A32Q",
+            terminal: "T3",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "TG614",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "PEK - Beijing Capital",
+            flightNo: "TG614",
+            operatedBy: "Thai Airways (การบินไทย)",
+            airlineName: "Thai Airways",
+            takeoffTime: "10:00",
+            arrivalTime: "15:45",
+            aircraft: "A359",
+            terminal: "T3",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "CA960",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "PEK - Beijing Capital",
+            flightNo: "CA960",
+            operatedBy: "Air China (แอร์ไชน่า)",
+            airlineName: "Air China",
+            takeoffTime: "19:35",
+            arrivalTime: "01:25 +1",
+            aircraft: "B7M8",
+            terminal: "T3",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "HU7996_TUE_FRI_SUN",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "PEK - Beijing Capital",
+            flightNo: "HU7996",
+            operatedBy: "Hainan Airlines (ไห่หนานแอร์ไลน์)",
+            airlineName: "Hainan Airlines",
+            takeoffTime: "00:20",
+            arrivalTime: "06:10",
+            aircraft: "B73H",
+            terminal: "T2",
+            days: [2, 5, 0],
+            daysText: "อ, ศ, อา"
+        },
+        {
+            id: "CA556",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "PEK - Beijing Capital",
+            flightNo: "CA556",
+            operatedBy: "Air China (แอร์ไชน่า)",
+            airlineName: "Air China",
+            takeoffTime: "14:50",
+            arrivalTime: "20:45",
+            aircraft: "B7M8",
+            terminal: "T3",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "CA980",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "PEK - Beijing Capital",
+            flightNo: "CA980",
+            operatedBy: "Air China (แอร์ไชน่า)",
+            airlineName: "Air China",
+            takeoffTime: "01:30",
+            arrivalTime: "07:30",
+            aircraft: "B7M8",
+            terminal: "T3",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "HU430",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "PEK - Beijing Capital",
+            flightNo: "HU430",
+            operatedBy: "Hainan Airlines (ไห่หนานแอร์ไลน์)",
+            airlineName: "Hainan Airlines",
+            takeoffTime: "13:50",
+            arrivalTime: "19:55",
+            aircraft: "B73H",
+            terminal: "T2",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "MU2072",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "PKX - Beijing Daxing",
+            flightNo: "MU2072",
+            operatedBy: "China Eastern Airlines (ไชนาอีสเทิร์นแอร์ไลน์)",
+            airlineName: "China Eastern Airlines",
+            takeoffTime: "02:05",
+            arrivalTime: "08:10",
+            aircraft: "A32N",
+            terminal: "T1",
+            days: [1, 4, 5, 6],
+            daysText: "จ, พฤ, ศ, ส"
+        },
+        {
+            id: "FM858",
+            origin: "HKT - Phuket",
+            destination: "PVG - Shanghai Pudong",
+            flightNo: "FM858",
+            operatedBy: "Shanghai Airlines (เชี่ยงไฮ้แอร์ไลน์)",
+            airlineName: "Shanghai Airlines",
+            takeoffTime: "23:05",
+            arrivalTime: "05:20 +1",
+            aircraft: "B7M8",
+            terminal: "T1",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "FM832",
+            origin: "HKT - Phuket",
+            destination: "PVG - Shanghai Pudong",
+            flightNo: "FM832",
+            operatedBy: "Shanghai Airlines (เชี่ยงไฮ้แอร์ไลน์)",
+            airlineName: "Shanghai Airlines",
+            takeoffTime: "00:05",
+            arrivalTime: "06:30",
+            aircraft: "B7M8",
+            terminal: "T1",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        },
+        {
+            id: "CA822",
+            origin: "HKT - Phuket",
+            destination: "PEK - Beijing Capital",
+            flightNo: "CA822",
+            operatedBy: "Air China (แอร์ไชน่า)",
+            airlineName: "Air China",
+            takeoffTime: "19:25",
+            arrivalTime: "02:25 +1",
+            aircraft: "B7M8",
+            terminal: "T3",
+            days: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        }
+    ];
+
+    const dayNamesTH = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
+    const monthNamesShort = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+    // Global State for App
+    let activeTemplate = 'classic'; // 'classic' or 'airline'
+
+    let segments = [
+        {
+            presetId: "CZ3034",
+            origin: "CNX - Chiang Mai",
+            destination: "CAN - Guangzhou Baiyun",
+            flightNo: "CZ3034",
+            operatedBy: "China Southern Airlines (ไชน่าเซาท์เทิร์น)",
+            cabin: "Economy",
+            date: "15Sep",
+            isoDate: "2026-09-15",
+            takeoffTime: "18:50",
+            arrivalTime: "22:35",
+            allowance: "20KG",
+            terminal: "T2",
+            operatingDays: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        }
+    ];
+
+    const defaultNotice = `PLEASE ARRIVE AT THE AIRPORT BEFORE THE CHECK-IN TIME SPECIFIED BY THE AIRLINE. DURING CHECK-IN, PLEASE PRODUCE YOUR VALID ID CARD USED WHEN YOU PURCHASE THE TICKET.
+TO FIND OUT MORE ABOUT THE REGULATIONS OF OTHER AIRLINES, PLEASE REFER TO THE RELEVANT AIRLINES OR AGENTS FOR MORE INFORMATION.`;
+
+    // Initial Setup
+    window.onload = function() {
+        document.getElementById('passengerName').value = "ZHANG/PENG MR";
+        document.getElementById('idNumber').value = "ER3984038";
+        document.getElementById('gdsPnr').value = "XY5FCQ";
+        document.getElementById('airlinePnr').value = "PJGTLB";
+        document.getElementById('etktNbr').value = "3170249053186";
+        document.getElementById('issueDate').value = "21Aug26";
+
+        document.getElementById('issuingAgent').value = "阿斯兰航空服务(上海)有限公司";
+        document.getElementById('issuingAirline').value = "China Southern Airlines";
+        
+        handleAgentChange(); // Load correlated IATA, Tel, and Fax for selected agent
+
+        document.getElementById('currency').value = "CNY";
+        document.getElementById('formOfPayment').value = "CASH";
+        document.getElementById('fareAmount').value = "566";
+        document.getElementById('taxAmount').value = "52";
+        document.getElementById('totalAmount').value = "618";
+
+        document.getElementById('noticeText').value = defaultNotice;
+
+        renderSegmentInputs();
+        calculateTotalFromInput();
+    };
+
+    function handleAgentChange() {
+        const agentSelect = document.getElementById('issuingAgent');
+        const selectedAgent = agentSelect ? agentSelect.value : '';
+
+        if (agentDataMap[selectedAgent]) {
+            document.getElementById('iataCode').value = agentDataMap[selectedAgent].iata;
+            document.getElementById('agentTel').value = agentDataMap[selectedAgent].tel;
+            document.getElementById('agentFax').value = agentDataMap[selectedAgent].fax;
+        }
+        renderItinerary();
+    }
+
+    function setTemplate(tpl) {
+        activeTemplate = tpl;
+        const buttons = ['classic', 'airline', 'agent-modern', 'premium', 'ota', 'minimalist', 'corporate', 'boarding-pass', 'app-card'];
+        
+        buttons.forEach(b => {
+            const btn = document.getElementById(`btn-tpl-${b}`);
+            if (!btn) return;
+            if (b === tpl) {
+                btn.className = "p-3 border-2 border-blue-600 bg-blue-50 text-blue-700 rounded-lg text-xs font-semibold flex flex-col items-center gap-1 transition template-btn";
+            } else {
+                btn.className = "p-3 border-2 border-slate-200 bg-white text-slate-600 rounded-lg text-xs font-semibold flex flex-col items-center gap-1 hover:border-slate-300 transition template-btn";
+            }
+        });
+        renderItinerary();
+    }
+
+    // Dynamic Segments UI with Flight Preset Selection and Date Validation
+    function renderSegmentInputs() {
+        const container = document.getElementById('segmentsContainer');
+        container.innerHTML = '';
+
+        segments.forEach((seg, idx) => {
+            const div = document.createElement('div');
+            div.className = "p-3 border border-slate-200 rounded-lg bg-slate-50 relative space-y-3 shadow-sm";
+
+            // Options for preset selector
+            let presetOptions = `<option value="">-- เลือกเที่ยวบินจากตารางเวลาในระบบ --</option>`;
+            flightPresets.forEach(fp => {
+                const selected = seg.presetId === fp.id ? 'selected' : '';
+                presetOptions += `<option value="${fp.id}" ${selected}>${fp.flightNo} (${fp.origin.split(' ')[0]} ➔ ${fp.destination.split(' ')[0]}) ${fp.takeoffTime}-${fp.arrivalTime} [วัน: ${fp.daysText}]</option>`;
+            });
+
+            // Day validation calculation
+            let dayValidationHtml = '';
+            if (seg.isoDate) {
+                const d = new Date(seg.isoDate);
+                if (!isNaN(d.getTime())) {
+                    const dayOfWeek = d.getDay(); // 0 = Sun
+                    const dayName = dayNamesTH[dayOfWeek];
+                    const isValidDay = !seg.operatingDays || seg.operatingDays.includes(dayOfWeek);
+
+                    if (isValidDay) {
+                        dayValidationHtml = `
+                            <div class="text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200 rounded p-1.5 flex items-center gap-1.5 mt-1">
+                                <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                                <span>วันที่เลือกตรงกับวันบิน: <b>วัน${dayName}</b> (เปิดบิน: ${seg.daysText || 'ทุกวัน'})</span>
+                            </div>
+                        `;
+                    } else {
+                        dayValidationHtml = `
+                            <div class="text-[11px] bg-amber-50 text-amber-800 border border-amber-300 rounded p-1.5 space-y-1 mt-1">
+                                <div class="flex items-center gap-1.5 font-bold text-amber-900">
+                                    <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+                                    <span>วันที่เลือกคือ "วัน${dayName}" ซึ่งเที่ยวบินนี้อาจไม่มีเที่ยวบิน</span>
+                                </div>
+                                <p class="text-[10.5px]">ตารางบินเที่ยวบิน ${seg.flightNo}: <b>${seg.daysText}</b></p>
+                            </div>
+                        `;
+                    }
+                }
+            }
+
+            div.innerHTML = `
+                <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                    <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                        <i class="fa-solid fa-plane-departure text-blue-600"></i> เที่ยวบิน #${idx + 1}
+                    </span>
+                    ${segments.length > 1 ? `<button type="button" onclick="removeSegment(${idx})" class="text-red-500 hover:text-red-700 text-xs font-medium"><i class="fa-solid fa-trash-can"></i> ลบ</button>` : ''}
+                </div>
+
+                <!-- PRESET FLIGHT SELECTOR -->
+                <div class="bg-blue-50/80 p-2 rounded-lg border border-blue-200">
+                    <label class="block text-[11px] font-bold text-blue-900 mb-1">
+                        <i class="fa-solid fa-list-check text-blue-600"></i> เลือกตารางเที่ยวบินสำเร็จรูป (Quick Select Schedule)
+                    </label>
+                    <select onchange="applyFlightPreset(${idx}, this.value)" class="w-full text-xs p-1.5 border border-blue-300 rounded bg-white font-medium focus:ring-2 focus:ring-blue-500">
+                        ${presetOptions}
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-medium text-slate-500">ต้นทาง (ORIGIN)</label>
+                        <input type="text" value="${seg.origin}" oninput="updateSegment(${idx}, 'origin', this.value)" class="w-full text-xs p-1.5 border rounded bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-medium text-slate-500">ปลายทาง (DES)</label>
+                        <input type="text" value="${seg.destination}" oninput="updateSegment(${idx}, 'destination', this.value)" class="w-full text-xs p-1.5 border rounded bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-medium text-slate-500">เลขเที่ยวบิน (FLIGHT NBR)</label>
+                        <input type="text" value="${seg.flightNo}" oninput="updateSegment(${idx}, 'flightNo', this.value)" class="w-full text-xs p-1.5 border rounded bg-white font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-medium text-slate-500">สายการบิน (OPERATED BY)</label>
+                        <input type="text" value="${seg.operatedBy}" oninput="updateSegment(${idx}, 'operatedBy', this.value)" class="w-full text-xs p-1.5 border rounded bg-white">
+                    </div>
+                    
+                    <!-- DATE PICKER + TEXT FORMAT -->
+                    <div class="col-span-2 bg-white p-2 border border-slate-200 rounded">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-600">เลือกวันที่เดินทาง (Date Picker)</label>
+                                <input type="date" value="${seg.isoDate || ''}" onchange="handleDateChange(${idx}, this.value)" class="w-full text-xs p-1.5 border rounded bg-slate-50 font-medium">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-600">แสดงในตั๋ว (FORMAT: 15Sep)</label>
+                                <input type="text" value="${seg.date}" oninput="updateSegment(${idx}, 'date', this.value)" class="w-full text-xs p-1.5 border rounded bg-white font-mono font-bold text-blue-700">
+                            </div>
+                        </div>
+                        ${dayValidationHtml}
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-medium text-slate-500">ชั้นบิน (CABIN)</label>
+                        <input type="text" value="${seg.cabin}" oninput="updateSegment(${idx}, 'cabin', this.value)" class="w-full text-xs p-1.5 border rounded bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-medium text-slate-500">เวลาออก - ถึง (TIME / ARRTIME)</label>
+                        <div class="flex gap-1">
+                            <input type="text" value="${seg.takeoffTime}" oninput="updateSegment(${idx}, 'takeoffTime', this.value)" placeholder="21:30" class="w-1/2 text-xs p-1.5 border rounded bg-white font-mono">
+                            <input type="text" value="${seg.arrivalTime}" oninput="updateSegment(${idx}, 'arrivalTime', this.value)" placeholder="01:25 +1" class="w-1/2 text-xs p-1.5 border rounded bg-white font-mono">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-medium text-slate-500">สัมภาระ (ALLOW)</label>
+                        <input type="text" value="${seg.allowance}" oninput="updateSegment(${idx}, 'allowance', this.value)" class="w-full text-xs p-1.5 border rounded bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-medium text-slate-500">อาคารผู้โดยสาร (TERMINAL)</label>
+                        <input type="text" value="${seg.terminal}" oninput="updateSegment(${idx}, 'terminal', this.value)" class="w-full text-xs p-1.5 border rounded bg-white">
+                    </div>
+                </div>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    function applyFlightPreset(segmentIndex, presetId) {
+        const fp = flightPresets.find(p => p.id === presetId);
+        if (!fp) return;
+
+        segments[segmentIndex] = {
+            ...segments[segmentIndex],
+            presetId: fp.id,
+            origin: fp.origin,
+            destination: fp.destination,
+            flightNo: fp.flightNo,
+            operatedBy: fp.operatedBy,
+            takeoffTime: fp.takeoffTime,
+            arrivalTime: fp.arrivalTime,
+            terminal: fp.terminal,
+            operatingDays: fp.days,
+            daysText: fp.daysText
+        };
+
+        // Auto-sync Issuing Airline with Segment 1
+        if (segmentIndex === 0 && fp.airlineName) {
+            const airlineSelect = document.getElementById('issuingAirline');
+            if (airlineSelect) {
+                airlineSelect.value = fp.airlineName;
+            }
+        }
+
+        renderSegmentInputs();
+        renderItinerary();
+    }
+
+    function updateSegment(idx, field, val) {
+        segments[idx][field] = val;
+        renderItinerary();
+    }
+
+    function addFlightSegment() {
+        segments.push({
+            presetId: "AQ1266",
+            origin: "BKK - Bangkok Suvarnabhumi",
+            destination: "CAN - Guangzhou Baiyun",
+            flightNo: "AQ1266",
+            operatedBy: "9 Air",
+            cabin: "Economy",
+            date: "25Sep",
+            isoDate: "2026-09-25",
+            takeoffTime: "00:40",
+            arrivalTime: "04:30",
+            allowance: "20KG",
+            terminal: "T1",
+            operatingDays: [0, 1, 2, 3, 4, 5, 6],
+            daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+        });
+        renderSegmentInputs();
+        renderItinerary();
+    }
+
+    function removeSegment(idx) {
+        if (segments.length > 1) {
+            segments.splice(idx, 1);
+            renderSegmentInputs();
+            renderItinerary();
+        }
+    }
+
+    // Auto Helper Functions
+    function randomizePNRs() {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        let randomPNR = '';
+        for (let i = 0; i < 6; i++) {
+            randomPNR += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        
+        let randomTicket = '309' + Math.floor(1000000000 + Math.random() * 9000000000);
+
+        document.getElementById('gdsPnr').value = randomPNR;
+        document.getElementById('airlinePnr').value = randomPNR;
+        document.getElementById('etktNbr').value = randomTicket;
+
+        // Keep agent IATA & Tel synced when randomizing
+        handleAgentChange();
+    }
+
+    // RANDOMIZE REALISTIC FARE & TAX (8.0% - 13.5% TAX RATE)
+    function randomizePricing() {
+        const segmentCount = segments.length || 1;
+        // Base fare per segment (approx 480 - 1100 CNY)
+        const baseFarePerSeg = Math.floor(Math.random() * 65 + 48) * 10 + Math.floor(Math.random() * 8);
+        const fare = baseFarePerSeg * segmentCount;
+
+        // Realistic Tax rate between 8.0% and 13.5%
+        const taxRate = (Math.random() * 5.5 + 8.0) / 100;
+        const tax = Math.round(fare * taxRate);
+        const total = fare + tax;
+
+        document.getElementById('fareAmount').value = fare;
+        document.getElementById('taxAmount').value = tax;
+        document.getElementById('totalAmount').value = total;
+
+        updateTaxBadge(fare, tax);
+        renderItinerary();
+    }
+
+    function calculateTotalFromInput() {
+        const fare = parseFloat(document.getElementById('fareAmount').value) || 0;
+        const tax = parseFloat(document.getElementById('taxAmount').value) || 0;
+        const total = fare + tax;
+
+        document.getElementById('totalAmount').value = total > 0 ? total : 0;
+        updateTaxBadge(fare, tax);
+        renderItinerary();
+    }
+
+    function updateTaxBadge(fare, tax) {
+        const badge = document.getElementById('taxRateBadge');
+        if (!badge) return;
+        if (fare > 0 && tax >= 0) {
+            const pct = ((tax / fare) * 100).toFixed(2);
+            badge.innerText = `สัดส่วนภาษี: ${pct}% ของราคาตั๋ว`;
+            badge.className = "text-[10px] text-emerald-600 font-semibold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200";
+        } else {
+            badge.innerText = "สัดส่วนภาษี: --%";
+        }
+    }
+
+    function randomizeAll() {
+        randomizePNRs();
+        randomizePricing();
+    }
+
+    function fillSampleData() {
+        document.getElementById('passengerName').value = "JIANG/XIANGXIANG MR";
+        document.getElementById('idNumber').value = "ER2986241";
+        document.getElementById('gdsPnr').value = "H9FQK5";
+        document.getElementById('airlinePnr').value = "H9FQK5";
+        document.getElementById('etktNbr').value = "3091724905362";
+        document.getElementById('issueDate').value = "21Aug26";
+
+        document.getElementById('issuingAgent').value = "阿斯兰航空服务(上海)有限公司";
+        document.getElementById('issuingAirline').value = "China Southern Airlines";
+        
+        handleAgentChange();
+
+        document.getElementById('currency').value = "CNY";
+        document.getElementById('formOfPayment').value = "CASH";
+        document.getElementById('fareAmount').value = "566";
+        document.getElementById('taxAmount').value = "52";
+
+        segments = [
+            {
+                presetId: "CZ3034",
+                origin: "CNX - Chiang Mai",
+                destination: "CAN - Guangzhou Baiyun",
+                flightNo: "CZ3034",
+                operatedBy: "China Southern Airlines (ไชน่าเซาท์เทิร์น)",
+                cabin: "Economy",
+                date: "15Sep",
+                isoDate: "2026-09-15",
+                takeoffTime: "18:50",
+                arrivalTime: "22:35",
+                allowance: "20KG",
+                terminal: "T2",
+                operatingDays: [0, 1, 2, 3, 4, 5, 6],
+                daysText: "จ, อ, พ, พฤ, ศ, ส, อา (ทุกวัน)"
+            }
+        ];
+
+        renderSegmentInputs();
+        calculateTotalFromInput();
+    }
+
+    // MAIN RENDER FUNCTION FOR DOCUMENT
+    function renderItinerary() {
+        const paper = document.getElementById('itineraryPaper');
+
+        const pName = document.getElementById('passengerName').value || '---';
+        const idNum = document.getElementById('idNumber').value || '---';
+        const gPnr = document.getElementById('gdsPnr').value || '---';
+        const aPnr = document.getElementById('airlinePnr').value || '---';
+        const etkt = document.getElementById('etktNbr').value || '---';
+        const iDate = document.getElementById('issueDate').value || '---';
+
+        const agent = document.getElementById('issuingAgent').value || '---';
+        const airline = document.getElementById('issuingAirline').value || '---';
+        const iata = document.getElementById('iataCode').value || '---';
+        const tel = document.getElementById('agentTel').value || '---';
+        const fax = document.getElementById('agentFax').value || '---';
+
+        const curr = document.getElementById('currency').value || 'CNY';
+        const payMethod = document.getElementById('formOfPayment').value || 'CASH';
+        const fare = document.getElementById('fareAmount').value || '0';
+        const tax = document.getElementById('taxAmount').value || '0';
+        const total = document.getElementById('totalAmount').value || '0';
+        const notice = document.getElementById('noticeText').value || '';
+
+        // Unified Footer exactly as requested
+        const eSignatureFooter = `
+            <div class="pt-6 flex justify-between items-end text-[10px] text-slate-500 border-t border-slate-200 mt-4">
+                <div>
+                    <p class="font-medium text-slate-700">System Generated Electronic Ticket Itinerary / 电子行程单</p>
+                    <p class="text-[9.5px] text-slate-500">Verification Code: <span class="font-mono font-semibold">${gPnr}-${etkt.slice(-6)}</span> | Issued via Global System</p>
+                </div>
+                <div class="text-right">
+                    <p class="font-bold text-slate-700 tracking-wide">ELECTRONICALLY GENERATED</p>
+                    <p class="text-[9px] text-slate-400">NO SIGNATURE OR STAMP REQUIRED / 本凭证由系统自动生成，无需盖章</p>
+                </div>
+            </div>
+        `;
+
+        if (activeTemplate === 'classic') {
+            // Render CLASSIC IATA GDS ITINERARY
+            let segmentsHtml = '';
+            segments.forEach(s => {
+                segmentsHtml += `
+                    <tr class="border-b border-slate-300 text-[11px] font-sans hover:bg-slate-50">
+                        <td class="p-1.5 align-top border-r border-slate-300 font-semibold">${s.origin}<br><span class="text-slate-600 font-normal">${s.destination}</span></td>
+                        <td class="p-1.5 align-top border-r border-slate-300 font-mono">${s.flightNo}</td>
+                        <td class="p-1.5 align-top border-r border-slate-300">${s.operatedBy || '---'}</td>
+                        <td class="p-1.5 align-top border-r border-slate-300">${s.cabin}</td>
+                        <td class="p-1.5 align-top border-r border-slate-300">${s.date}</td>
+                        <td class="p-1.5 align-top border-r border-slate-300 font-mono">${s.takeoffTime}</td>
+                        <td class="p-1.5 align-top border-r border-slate-300 font-mono">${s.arrivalTime}</td>
+                        <td class="p-1.5 align-top border-r border-slate-300">${s.allowance}</td>
+                        <td class="p-1.5 align-top">${s.terminal}</td>
+                    </tr>
+                `;
+            });
+
+            paper.innerHTML = `
+                <div class="space-y-4 text-slate-900 font-sans leading-snug">
+                    <div class="flex justify-between items-start border-b-2 border-slate-800 pb-2">
+                        <div>
+                            <span class="text-3xl font-black tracking-widest text-slate-800">IATA</span>
+                            <h1 class="text-2xl font-bold tracking-tight text-slate-900 mt-1">ITINERARY</h1>
+                        </div>
+                        <div class="text-right text-[11px]">
+                            <p><span class="font-bold">DATE OF ISSUE/出票日期:</span> ${iDate}</p>
+                            <p><span class="font-bold">IATA CODE/航空公司代码:</span> ${iata}</p>
+                        </div>
+                    </div>
+
+                    <div class="border border-slate-400 text-[11px] divide-y divide-slate-300">
+                        <div class="grid grid-cols-2 divide-x divide-slate-300 p-1 bg-slate-50 font-mono">
+                            <div><span class="font-bold font-sans">AIRLINE PNR/航空公司预定编号:</span> ${aPnr}</div>
+                            <div><span class="font-bold font-sans">GDS PNR/预定编码:</span> ${gPnr}</div>
+                        </div>
+                        <div class="grid grid-cols-2 divide-x divide-slate-300 p-1">
+                            <div><span class="font-bold">NAME/旅客:</span> <span class="font-semibold">${pName}</span></div>
+                            <div><span class="font-bold">ETKT NBR/票号:</span> <span class="font-mono">${etkt}</span></div>
+                        </div>
+                        <div class="grid grid-cols-2 divide-x divide-slate-300 p-1">
+                            <div><span class="font-bold">ID NUMBER/证件号:</span> ${idNum}</div>
+                            <div><span class="font-bold">CONJ NBR/联票号码:</span> <span class="font-mono">${etkt}</span></div>
+                        </div>
+                        <div class="grid grid-cols-2 divide-x divide-slate-300 p-1">
+                            <div><span class="font-bold">ISSUING AIRLINE/航司:</span> ${airline}</div>
+                            <div><span class="font-bold">TEL/电话:</span> ${tel}</div>
+                        </div>
+                        <div class="grid grid-cols-2 divide-x divide-slate-300 p-1">
+                            <div><span class="font-bold">ISSUING AGENT/代理商:</span> ${agent}</div>
+                            <div><span class="font-bold">FAX/传真:</span> ${fax}</div>
+                        </div>
+                    </div>
+
+                    <div class="border border-slate-400 overflow-hidden">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-200 border-b border-slate-400 text-[10px] font-bold text-slate-800">
+                                    <th class="p-1.5 border-r border-slate-300">ORIGIN/DES/起降地</th>
+                                    <th class="p-1.5 border-r border-slate-300">FLIGHT/航班号</th>
+                                    <th class="p-1.5 border-r border-slate-300">OPERATED BY/承运航司</th>
+                                    <th class="p-1.5 border-r border-slate-300">CABIN/舱位</th>
+                                    <th class="p-1.5 border-r border-slate-300">DATE/起飞日期</th>
+                                    <th class="p-1.5 border-r border-slate-300">TIME/起飞时间</th>
+                                    <th class="p-1.5 border-r border-slate-300">ARRTIME/到达时间</th>
+                                    <th class="p-1.5 border-r border-slate-300">ALLOW/行李额</th>
+                                    <th class="p-1.5">TERMINAL/航站楼</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${segmentsHtml}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="border border-slate-400 p-2 text-[11px] grid grid-cols-4 gap-2 bg-slate-50">
+                        <div><span class="font-bold">FORM OF PAYMENT:</span> ${payMethod}</div>
+                        <div><span class="font-bold">TAX/税费:</span> ${curr} ${tax}</div>
+                        <div><span class="font-bold">FARE/机票款:</span> ${curr} ${fare}</div>
+                        <div><span class="font-bold">TOTAL/总计:</span> <span class="font-bold text-slate-900">${curr} ${total}</span></div>
+                    </div>
+
+                    <div class="border border-slate-400 p-2 text-[10px] space-y-1">
+                        <p class="font-bold border-b border-slate-300 pb-0.5">NOTICE / RESTRICTIONS/航班限制:</p>
+                        <p class="whitespace-pre-line text-slate-700 font-mono text-[9.5px] leading-relaxed">${notice}</p>
+                    </div>
+
+                    ${eSignatureFooter}
+                </div>
+            `;
+        } else if (activeTemplate === 'airline') {
+            // Render AIRLINE FORMAL ITINERARY
+            let segmentsHtml = '';
+            segments.forEach(s => {
+                segmentsHtml += `
+                    <tr class="border-b border-slate-300 text-xs">
+                        <td class="p-2 align-top border-r border-slate-300">${s.origin}</td>
+                        <td class="p-2 align-top border-r border-slate-300">${s.destination}</td>
+                        <td class="p-2 align-top border-r border-slate-300 font-semibold">${s.cabin} ${s.flightNo} 舱</td>
+                        <td class="p-2 align-top border-r border-slate-300">${s.date}</td>
+                        <td class="p-2 align-top border-r border-slate-300 font-mono">${s.takeoffTime}</td>
+                        <td class="p-2 align-top border-r border-slate-300 font-mono">${s.arrivalTime}</td>
+                        <td class="p-2 align-top border-r border-slate-300">${s.allowance}</td>
+                        <td class="p-2 align-top">${s.terminal}</td>
+                    </tr>
+                `;
+            });
+
+            paper.innerHTML = `
+                <div class="space-y-5 text-slate-900 font-sans leading-normal">
+                    <div class="flex justify-between items-center border-b-2 border-blue-800 pb-3">
+                        <div class="flex items-center space-x-2">
+                            <span class="text-2xl font-black tracking-widest text-blue-900">IATA</span>
+                            <span class="text-lg font-bold text-slate-700 border-l border-slate-400 pl-2">行程单 / Electronic Itinerary</span>
+                        </div>
+                        <div class="text-right text-xs space-y-1">
+                            <p><span class="font-bold text-slate-700">航空公司:</span> ${airline}</p>
+                            <p><span class="font-bold text-slate-700">记录编号:</span> <span class="font-mono font-bold">${aPnr}</span></p>
+                            <p><span class="font-bold text-slate-700">出票日期:</span> ${iDate}</p>
+                        </div>
+                    </div>
+
+                    <div class="border border-slate-300 bg-blue-50/50 rounded-sm">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-300 bg-blue-100/60 font-bold text-blue-900">
+                                    <th class="p-2 border-r border-slate-300">乘客姓名</th>
+                                    <th class="p-2 border-r border-slate-300">乘客类型</th>
+                                    <th class="p-2 border-r border-slate-300">票号</th>
+                                    <th class="p-2">证件号码</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="font-semibold">
+                                    <td class="p-2 border-r border-slate-300">${pName}</td>
+                                    <td class="p-2 border-r border-slate-300">成人 (Adult)</td>
+                                    <td class="p-2 border-r border-slate-300 font-mono">${etkt}</td>
+                                    <td class="p-2">${idNum}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="border border-slate-300 rounded-sm overflow-hidden">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 border-b border-slate-300 font-bold text-slate-800">
+                                    <th class="p-2 border-r border-slate-300">起飞机场</th>
+                                    <th class="p-2 border-r border-slate-300">到达机场</th>
+                                    <th class="p-2 border-r border-slate-300">航班号/舱位</th>
+                                    <th class="p-2 border-r border-slate-300">日期</th>
+                                    <th class="p-2 border-r border-slate-300">起飞时间</th>
+                                    <th class="p-2 border-r border-slate-300">到达时间</th>
+                                    <th class="p-2 border-r border-slate-300">行李</th>
+                                    <th class="p-2">航站楼</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${segmentsHtml}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="border border-slate-300 p-3 rounded-sm text-xs grid grid-cols-3 gap-2 bg-slate-50">
+                        <div><span class="text-slate-600">机票票价:</span> <span class="font-semibold">${curr} ${fare}</span></div>
+                        <div><span class="text-slate-600">税费/附加费:</span> <span class="font-semibold">${curr} ${tax}</span></div>
+                        <div><span class="text-slate-600">票价合计:</span> <span class="font-bold text-blue-900 text-sm">${curr} ${total}</span></div>
+                    </div>
+
+                    <div class="border border-slate-300 p-3 rounded-sm text-[11px] space-y-1.5 bg-white">
+                        <p class="font-bold text-slate-800">注意 / Instructions:</p>
+                        <ol class="list-decimal list-inside space-y-1 text-slate-700 leading-relaxed">
+                            <li>请您携带好购票时提供的有效身份证件/护照乘机。</li>
+                            <li>请于航班起飞前 3 小时到达机场办理登机手续。</li>
+                            <li>请遵照机场和航空公司的行李规定，请勿携带违禁物品，超规行李请自行付费。</li>
+                        </ol>
+                    </div>
+
+                    ${eSignatureFooter}
+                </div>
+            `;
+        } else if (activeTemplate === 'agent-modern') {
+            // Render MODERN AGENT ITINERARY
+            let segmentsHtml = '';
+            segments.forEach(s => {
+                segmentsHtml += `
+                    <tr class="border-b border-slate-200 text-xs hover:bg-slate-50 transition-colors">
+                        <td class="py-2.5 px-2 font-bold text-teal-700 border-r border-slate-100">${s.date}</td>
+                        <td class="py-2.5 px-2 border-r border-slate-100"><span class="font-mono bg-teal-50 text-teal-800 border border-teal-100 px-1.5 py-0.5 rounded font-semibold">${s.flightNo}</span></td>
+                        <td class="py-2.5 px-2 font-bold border-r border-slate-100 text-slate-700">${s.origin.split('-')[0].trim()} <i class="fa-solid fa-arrow-right text-[9px] text-slate-300 mx-1"></i> ${s.destination.split('-')[0].trim()}</td>
+                        <td class="py-2.5 px-2 font-mono font-medium border-r border-slate-100 text-slate-600">${s.takeoffTime}</td>
+                        <td class="py-2.5 px-2 font-mono font-medium border-r border-slate-100 text-slate-600">${s.arrivalTime}</td>
+                        <td class="py-2.5 px-2 border-r border-slate-100 text-slate-600">${s.cabin}</td>
+                        <td class="py-2.5 px-2 border-r border-slate-100 text-slate-600">${s.allowance}</td>
+                        <td class="py-2.5 px-2 text-slate-500 text-[10px] leading-tight">${s.operatedBy}</td>
+                    </tr>
+                `;
+            });
+
+            paper.innerHTML = `
+                <div class="space-y-5 text-slate-800 font-sans leading-normal bg-white">
+                    <div class="flex justify-between items-end border-b-2 border-teal-600 pb-3">
+                        <div>
+                            <h1 class="text-2xl font-black text-teal-800 tracking-tight">E-TICKET ITINERARY</h1>
+                            <p class="text-[11px] text-slate-500 mt-1 uppercase tracking-wider font-semibold"><i class="fa-solid fa-building-user text-teal-600 mr-1"></i> ISSUED BY: ${agent}</p>
+                        </div>
+                        <div class="text-right text-xs">
+                            <p><span class="font-semibold text-slate-500">BOOKING REF (PNR):</span> <span class="font-mono text-xl font-black text-teal-700 ml-2">${aPnr}</span></p>
+                            <p class="mt-1"><span class="font-semibold text-slate-500">ISSUE DATE:</span> <span class="text-slate-800 ml-1">${iDate}</span></p>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 rounded border border-slate-200 p-3 grid grid-cols-3 gap-y-3 gap-x-4 text-xs">
+                        <div class="col-span-3 pb-2 border-b border-slate-200">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Passenger Details</p>
+                            <p class="text-sm font-bold text-slate-800">${pName} <span class="text-[10px] bg-slate-200 px-1.5 py-0.5 rounded ml-2 font-normal text-slate-600">ADULT</span></p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase mb-0.5">Ticket Number</p>
+                            <p class="font-mono font-semibold text-slate-800">${etkt}</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase mb-0.5">Passport / ID</p>
+                            <p class="font-semibold text-slate-800">${idNum}</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase mb-0.5">Primary Airline</p>
+                            <p class="font-semibold text-slate-800 truncate">${airline}</p>
+                        </div>
+                    </div>
+
+                    <div class="border border-slate-200 rounded overflow-hidden">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-teal-50 border-b border-slate-200 text-[10px] font-bold text-teal-900 uppercase tracking-wider">
+                                    <th class="py-2 px-2 border-r border-teal-100">Date</th>
+                                    <th class="py-2 px-2 border-r border-teal-100">Flight</th>
+                                    <th class="py-2 px-2 border-r border-teal-100">Routing</th>
+                                    <th class="py-2 px-2 border-r border-teal-100">Dep</th>
+                                    <th class="py-2 px-2 border-r border-teal-100">Arr</th>
+                                    <th class="py-2 px-2 border-r border-teal-100">Class</th>
+                                    <th class="py-2 px-2 border-r border-teal-100">Bag</th>
+                                    <th class="py-2 px-2">Operated By</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${segmentsHtml}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="flex justify-between items-start pt-2">
+                        <div class="w-1/2 pr-4 space-y-1 text-[10px] text-slate-600">
+                            <p class="font-bold text-slate-800 mb-1 border-b pb-1">Important Notice</p>
+                            <p class="leading-relaxed whitespace-pre-line">${notice}</p>
+                        </div>
+                        <div class="w-1/2 pl-4 border-l border-slate-200">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 border-b pb-1">Payment Summary</p>
+                            <div class="space-y-1.5 text-xs">
+                                <div class="flex justify-between"><span class="text-slate-500">Method:</span> <span class="font-semibold">${payMethod}</span></div>
+                                <div class="flex justify-between"><span class="text-slate-500">Base Fare:</span> <span class="font-mono">${curr} ${fare}</span></div>
+                                <div class="flex justify-between"><span class="text-slate-500">Taxes & Fees:</span> <span class="font-mono">${curr} ${tax}</span></div>
+                                <div class="flex justify-between pt-1.5 mt-1.5 border-t border-slate-200"><span class="font-bold text-slate-800 text-sm">Total:</span> <span class="font-mono font-bold text-teal-700 text-sm">${curr} ${total}</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    ${eSignatureFooter}
+                </div>
+            `;
+        } else if (activeTemplate === 'premium') {
+            // Render PREMIUM E-TICKET
+            let segmentsHtml = '';
+            segments.forEach(s => {
+                segmentsHtml += `
+                    <div class="flex items-stretch justify-between border-b-2 border-slate-100 py-4 text-xs group">
+                        <div class="flex gap-4 w-5/12">
+                            <div class="text-right w-16 flex flex-col justify-center">
+                                <p class="font-black text-xl tracking-tighter text-slate-800">${s.takeoffTime.split(' ')[0]}</p>
+                                <p class="text-[10px] uppercase font-bold text-amber-600">${s.date}</p>
+                            </div>
+                            <div class="border-l-[3px] border-slate-800 pl-4 py-1 flex flex-col justify-center">
+                                <p class="font-black text-sm text-slate-900">${s.origin.split('-')[0].trim()}</p>
+                                <p class="text-[9px] uppercase text-slate-500 truncate w-32" title="${s.origin}">${s.origin}</p>
+                                <p class="text-[10px] font-bold text-slate-600 mt-1">Terminal ${s.terminal || '--'}</p>
+                            </div>
+                        </div>
+                        
+                        <div class="text-center w-2/12 flex flex-col items-center justify-center relative">
+                            <p class="text-[11px] font-black tracking-wider text-slate-800 mb-2 bg-slate-100 px-2 py-0.5 rounded">${s.flightNo}</p>
+                            <div class="w-full h-px bg-slate-300 relative flex justify-center items-center">
+                                <i class="fa-solid fa-plane text-slate-400 bg-white px-2"></i>
+                            </div>
+                            <p class="text-[9px] text-slate-500 font-semibold mt-2 uppercase tracking-widest">${s.cabin} | ${s.allowance}</p>
+                        </div>
+                        
+                        <div class="flex gap-4 w-5/12 justify-end text-right">
+                            <div class="border-r-[3px] border-slate-800 pr-4 py-1 flex flex-col justify-center items-end">
+                                <p class="font-black text-sm text-slate-900">${s.destination.split('-')[0].trim()}</p>
+                                <p class="text-[9px] uppercase text-slate-500 truncate w-32" title="${s.destination}">${s.destination}</p>
+                            </div>
+                            <div class="text-left w-16 flex flex-col justify-center">
+                                <p class="font-black text-xl tracking-tighter text-slate-800">${s.arrivalTime.split(' ')[0]}</p>
+                                <p class="text-[10px] uppercase font-bold text-amber-600">${s.date}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            paper.innerHTML = `
+                <div class="space-y-6 text-slate-900 font-sans leading-relaxed">
+                    <div class="border-b-[4px] border-slate-900 pb-4 flex justify-between items-center">
+                        <div class="flex items-center gap-3">
+                            <div class="bg-slate-900 text-amber-500 p-2.5 rounded-sm">
+                                <i class="fa-solid fa-plane-departure text-2xl"></i>
+                            </div>
+                            <div>
+                                <h1 class="text-2xl font-black uppercase tracking-widest text-slate-900 leading-tight">Electronic Ticket</h1>
+                                <p class="text-[10px] uppercase tracking-widest text-slate-500 font-bold">Passenger Itinerary Receipt</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-[9px] uppercase tracking-widest text-slate-500 font-bold mb-0.5">Booking Reference</p>
+                            <p class="text-2xl font-mono font-black text-slate-900 tracking-wider">${aPnr}</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-6 text-xs">
+                        <div class="space-y-3">
+                            <div>
+                                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-200 pb-1 mb-1">Passenger Name</p>
+                                <p class="font-black text-base text-slate-800 uppercase">${pName}</p>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-200 pb-1 mb-1">E-Ticket Number</p>
+                                    <p class="font-mono font-bold text-slate-700">${etkt}</p>
+                                </div>
+                                <div>
+                                    <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-200 pb-1 mb-1">Passport / ID</p>
+                                    <p class="font-bold text-slate-700">${idNum}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="space-y-3 border-l pl-6 border-slate-200">
+                            <div>
+                                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-200 pb-1 mb-1">Agency / Issuing Office</p>
+                                <p class="font-bold text-slate-800 uppercase">${agent}</p>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-200 pb-1 mb-1">Date of Issue</p>
+                                    <p class="font-bold text-slate-700">${iDate}</p>
+                                </div>
+                                <div>
+                                    <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-200 pb-1 mb-1">IATA No.</p>
+                                    <p class="font-mono font-bold text-slate-700">${iata}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <p class="bg-slate-900 text-white text-[10px] uppercase tracking-widest font-bold px-3 py-1.5 inline-block rounded-t-sm">Flight Itinerary</p>
+                        <div class="border-t-[3px] border-slate-900 pt-2">
+                            ${segmentsHtml}
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-200 p-4 rounded-sm flex justify-between items-center text-xs mt-4">
+                        <div class="w-2/3 pr-4 border-r border-slate-200">
+                            <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Endorsements / Restrictions</p>
+                            <p class="text-[9.5px] leading-relaxed text-slate-600 uppercase font-mono">${notice}</p>
+                        </div>
+                        <div class="w-1/3 pl-4">
+                            <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-1"><span>FARE</span> <span>${curr} ${fare}</span></div>
+                            <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-2"><span>TAX/FEE</span> <span>${curr} ${tax}</span></div>
+                            <div class="flex justify-between text-sm font-black text-slate-900 border-t border-slate-300 pt-2"><span>TOTAL</span> <span>${curr} ${total}</span></div>
+                        </div>
+                    </div>
+
+                    ${eSignatureFooter}
+                </div>
+            `;
+        } else if (activeTemplate === 'ota') {
+            // Render OTA PLATFORM STYLE
+            let segmentsHtml = '';
+            segments.forEach(s => {
+                segmentsHtml += `
+                    <div class="grid grid-cols-12 gap-2 items-center p-3 border-b border-slate-100 last:border-0 hover:bg-slate-50 transition">
+                        <div class="col-span-2 text-center border-r border-slate-100 pr-2">
+                            <p class="font-bold text-blue-900 text-sm">${s.date}</p>
+                            <p class="text-[9px] text-slate-400 font-bold uppercase mt-0.5">${s.flightNo}</p>
+                        </div>
+                        <div class="col-span-3 text-right pr-3">
+                            <p class="font-black text-lg text-slate-800 leading-none">${s.takeoffTime.split(' ')[0]}</p>
+                            <p class="text-[10px] font-bold text-slate-500 mt-1 truncate">${s.origin.split('-')[0].trim()}</p>
+                        </div>
+                        <div class="col-span-2 text-center text-slate-300 flex flex-col items-center">
+                            <p class="text-[9px] font-bold text-slate-400 mb-1">${s.cabin}</p>
+                            <i class="fa-solid fa-arrow-right-long text-blue-300 text-lg"></i>
+                        </div>
+                        <div class="col-span-3 text-left pl-3">
+                            <p class="font-black text-lg text-slate-800 leading-none">${s.arrivalTime.split(' ')[0]}</p>
+                            <p class="text-[10px] font-bold text-slate-500 mt-1 truncate">${s.destination.split('-')[0].trim()}</p>
+                        </div>
+                        <div class="col-span-2 text-center border-l border-slate-100 pl-2">
+                            <p class="text-[10px] font-bold text-slate-500 mb-1"><i class="fa-solid fa-suitcase text-slate-400 mr-1"></i>Bag</p>
+                            <p class="font-bold text-emerald-600 text-xs bg-emerald-50 py-0.5 rounded">${s.allowance}</p>
+                        </div>
+                    </div>
+                `;
+            });
+
+            paper.innerHTML = `
+                <div class="space-y-4 text-slate-800 font-sans leading-snug bg-slate-100 min-h-full -m-[15mm] p-[15mm]">
+                    
+                    <div class="bg-blue-600 text-white rounded-t-xl p-5 shadow-sm flex justify-between items-center bg-gradient-to-r from-blue-700 to-blue-500">
+                        <div>
+                            <h1 class="text-2xl font-bold tracking-tight flex items-center gap-2">
+                                <i class="fa-regular fa-circle-check text-blue-200"></i> Booking Confirmation
+                            </h1>
+                            <p class="text-xs text-blue-100 mt-1 font-medium opacity-90">预订确认单 / Itinerary Receipt</p>
+                        </div>
+                        <div class="text-right bg-white/10 px-4 py-2 rounded-lg backdrop-blur-sm border border-white/20">
+                            <p class="text-[10px] uppercase tracking-widest text-blue-200 font-bold mb-0.5">Booking Ref</p>
+                            <p class="text-xl font-mono font-bold tracking-wider">${aPnr}</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mt-4">
+                        <div class="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center gap-2">
+                            <i class="fa-solid fa-users text-blue-500"></i>
+                            <span class="font-bold text-sm text-slate-700 uppercase tracking-wide">Traveler Information</span>
+                        </div>
+                        <div class="p-4 grid grid-cols-4 gap-4 text-xs">
+                            <div class="col-span-2">
+                                <p class="text-[10px] font-bold text-slate-400 uppercase mb-1">Name / 姓名</p>
+                                <p class="font-bold text-sm text-slate-800">${pName}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold text-slate-400 uppercase mb-1">ID / Passport</p>
+                                <p class="font-semibold text-slate-700">${idNum}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold text-slate-400 uppercase mb-1">Ticket Number</p>
+                                <p class="font-mono font-semibold text-slate-700">${etkt}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center gap-2">
+                            <i class="fa-solid fa-plane-departure text-blue-500"></i>
+                            <span class="font-bold text-sm text-slate-700 uppercase tracking-wide">Flight Details</span>
+                        </div>
+                        <div class="flex flex-col">
+                            ${segmentsHtml}
+                        </div>
+                        <div class="bg-slate-50 p-3 text-[10px] text-slate-500 border-t border-slate-100 flex justify-between">
+                            <span><i class="fa-solid fa-shield-halved mr-1 text-slate-400"></i> Operated by: ${airline}</span>
+                            <span>Issue Date: ${iDate}</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                            <div class="bg-slate-50 px-3 py-2 border-b border-slate-200">
+                                <span class="font-bold text-xs text-slate-700 uppercase">Payment Summary</span>
+                            </div>
+                            <div class="p-3 text-xs space-y-2">
+                                <div class="flex justify-between text-slate-600"><span>Ticket Fare</span> <span>${curr} ${fare}</span></div>
+                                <div class="flex justify-between text-slate-600"><span>Taxes & Surcharges</span> <span>${curr} ${tax}</span></div>
+                                <div class="flex justify-between text-sm font-bold text-slate-800 pt-2 border-t border-slate-100">
+                                    <span>Total Paid</span> <span class="text-orange-600">${curr} ${total}</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3 text-[10px] text-slate-500 space-y-1.5 flex flex-col justify-center">
+                            <p class="font-bold text-slate-700 border-b border-slate-100 pb-1"><i class="fa-solid fa-circle-info text-blue-500 mr-1"></i> Reminders</p>
+                            <p class="leading-relaxed line-clamp-4">${notice}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white/50 px-2 rounded-lg">
+                        ${eSignatureFooter}
+                    </div>
+
+                </div>
+            `;
+        } else if (activeTemplate === 'minimalist') {
+            // Render MINIMALIST CLEAN STYLE
+            let segmentsHtml = '';
+            segments.forEach(s => {
+                segmentsHtml += `
+                    <div class="grid grid-cols-12 gap-4 border-b border-gray-200 py-4 text-xs group">
+                        <div class="col-span-2">
+                            <p class="font-bold text-gray-900">${s.date}</p>
+                            <p class="text-[10px] text-gray-500 uppercase">${s.flightNo}</p>
+                        </div>
+                        <div class="col-span-3">
+                            <p class="font-light text-xl text-gray-900">${s.takeoffTime.split(' ')[0]}</p>
+                            <p class="text-[10px] text-gray-500 font-medium">${s.origin.split('-')[0].trim()} (T${s.terminal || '-'})</p>
+                        </div>
+                        <div class="col-span-2 flex flex-col justify-center items-center text-gray-300">
+                            <i class="fa-solid fa-plane-right"></i>
+                            <p class="text-[9px] text-gray-400 mt-1">${s.cabin}</p>
+                        </div>
+                        <div class="col-span-3">
+                            <p class="font-light text-xl text-gray-900">${s.arrivalTime.split(' ')[0]}</p>
+                            <p class="text-[10px] text-gray-500 font-medium">${s.destination.split('-')[0].trim()}</p>
+                        </div>
+                        <div class="col-span-2 text-right">
+                            <p class="text-[10px] text-gray-500">Baggage</p>
+                            <p class="font-medium text-gray-900">${s.allowance}</p>
+                        </div>
+                    </div>
+                `;
+            });
+
+            paper.innerHTML = `
+                <div class="space-y-6 text-gray-800 font-sans p-4">
+                    <div class="border-b border-gray-900 pb-6 flex justify-between items-end">
+                        <div>
+                            <h1 class="text-3xl font-light tracking-wide text-gray-900">Itinerary <span class="font-semibold">Receipt</span></h1>
+                            <p class="text-xs text-gray-500 mt-1 tracking-wider uppercase">Issued by ${agent}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-[10px] text-gray-400 uppercase tracking-widest mb-1">Booking Reference</p>
+                            <p class="text-2xl font-mono text-gray-900">${aPnr}</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-8 py-2">
+                        <div>
+                            <p class="text-[10px] text-gray-400 uppercase tracking-widest mb-1">Passenger Information</p>
+                            <p class="text-sm font-semibold text-gray-900 uppercase">${pName}</p>
+                            <p class="text-xs text-gray-600 mt-1">Ticket: <span class="font-mono">${etkt}</span></p>
+                            <p class="text-xs text-gray-600">ID/Passport: ${idNum}</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-gray-400 uppercase tracking-widest mb-1">Issue Details</p>
+                            <p class="text-xs text-gray-600">Date: <span class="font-medium">${iDate}</span></p>
+                            <p class="text-xs text-gray-600">IATA: <span class="font-mono">${iata}</span></p>
+                            <p class="text-xs text-gray-600">Airline: ${airline}</p>
+                        </div>
+                    </div>
+
+                    <div class="pt-4">
+                        <p class="text-[10px] text-gray-400 uppercase tracking-widest border-b border-gray-200 pb-2 mb-2">Flight Segments</p>
+                        ${segmentsHtml}
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-8 pt-4">
+                        <div>
+                            <p class="text-[10px] text-gray-400 uppercase tracking-widest mb-2">Important Information</p>
+                            <p class="text-[10px] text-gray-500 leading-relaxed">${notice}</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-gray-400 uppercase tracking-widest mb-2">Payment Breakdown</p>
+                            <div class="space-y-2 text-xs">
+                                <div class="flex justify-between text-gray-600"><span>Fare</span> <span>${curr} ${fare}</span></div>
+                                <div class="flex justify-between text-gray-600"><span>Taxes</span> <span>${curr} ${tax}</span></div>
+                                <div class="flex justify-between text-sm font-semibold text-gray-900 border-t border-gray-200 pt-2"><span>Total Amount</span> <span>${curr} ${total}</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-8">
+                        ${eSignatureFooter}
+                    </div>
+                </div>
+            `;
+        } else if (activeTemplate === 'corporate') {
+            // Render CORPORATE BUSINESS STYLE
+            let segmentsHtml = '';
+            segments.forEach(s => {
+                segmentsHtml += `
+                    <tr class="border-b border-slate-300 text-xs">
+                        <td class="p-2 border-r border-slate-300 font-bold text-slate-800">${s.date}</td>
+                        <td class="p-2 border-r border-slate-300 font-mono font-medium">${s.flightNo}</td>
+                        <td class="p-2 border-r border-slate-300">
+                            <span class="block font-bold">${s.origin.split('-')[0].trim()}</span>
+                            <span class="text-[9px] text-slate-500">Dep: ${s.takeoffTime}</span>
+                        </td>
+                        <td class="p-2 border-r border-slate-300">
+                            <span class="block font-bold">${s.destination.split('-')[0].trim()}</span>
+                            <span class="text-[9px] text-slate-500">Arr: ${s.arrivalTime}</span>
+                        </td>
+                        <td class="p-2 border-r border-slate-300">${s.cabin}</td>
+                        <td class="p-2 border-r border-slate-300">${s.allowance}</td>
+                        <td class="p-2 text-[10px]">${s.operatedBy}</td>
+                    </tr>
+                `;
+            });
+
+            paper.innerHTML = `
+                <div class="text-slate-900 font-sans text-sm">
+                    <div class="bg-slate-800 text-white p-6 flex justify-between items-center">
+                        <div>
+                            <h1 class="text-2xl font-bold uppercase tracking-wider">Travel Itinerary</h1>
+                            <p class="text-xs text-slate-300 mt-1">CORPORATE TRAVEL RECEIPT</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xs text-slate-300 uppercase mb-1">PNR / Booking Ref</p>
+                            <p class="text-xl font-mono font-bold bg-white text-slate-900 px-3 py-1 rounded inline-block">${aPnr}</p>
+                        </div>
+                    </div>
+
+                    <div class="p-6 space-y-6 bg-white">
+                        <div class="grid grid-cols-2 gap-4 border-2 border-slate-800 p-4">
+                            <div>
+                                <h2 class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2 border-b border-slate-200 pb-1">Traveler Details</h2>
+                                <p class="text-sm font-bold uppercase">${pName}</p>
+                                <div class="grid grid-cols-2 mt-2 text-xs">
+                                    <div><span class="text-slate-500">E-Ticket:</span> <span class="font-mono">${etkt}</span></div>
+                                    <div><span class="text-slate-500">ID:</span> ${idNum}</div>
+                                </div>
+                            </div>
+                            <div>
+                                <h2 class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2 border-b border-slate-200 pb-1">Agency Details</h2>
+                                <p class="text-xs font-bold uppercase">${agent}</p>
+                                <div class="grid grid-cols-2 mt-2 text-xs">
+                                    <div><span class="text-slate-500">IATA:</span> <span class="font-mono">${iata}</span></div>
+                                    <div><span class="text-slate-500">Date:</span> ${iDate}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h2 class="text-[11px] font-bold text-slate-800 uppercase tracking-widest mb-2 bg-slate-100 p-2 border-l-4 border-slate-800">Flight Itinerary</h2>
+                            <table class="w-full text-left border-collapse border-2 border-slate-800">
+                                <thead>
+                                    <tr class="bg-slate-200 border-b-2 border-slate-800 text-[10px] font-bold uppercase tracking-wider">
+                                        <th class="p-2 border-r border-slate-300">Date</th>
+                                        <th class="p-2 border-r border-slate-300">Flight</th>
+                                        <th class="p-2 border-r border-slate-300">Departure</th>
+                                        <th class="p-2 border-r border-slate-300">Arrival</th>
+                                        <th class="p-2 border-r border-slate-300">Class</th>
+                                        <th class="p-2 border-r border-slate-300">Bag</th>
+                                        <th class="p-2">Operator</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${segmentsHtml}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="grid grid-cols-12 gap-6">
+                            <div class="col-span-7">
+                                <h2 class="text-[11px] font-bold text-slate-800 uppercase tracking-widest mb-2 bg-slate-100 p-2 border-l-4 border-slate-800">Conditions & Notices</h2>
+                                <p class="text-[9.5px] text-slate-600 leading-relaxed text-justify border border-slate-200 p-2">${notice}</p>
+                            </div>
+                            <div class="col-span-5">
+                                <h2 class="text-[11px] font-bold text-slate-800 uppercase tracking-widest mb-2 bg-slate-100 p-2 border-l-4 border-slate-800">Financial Summary</h2>
+                                <table class="w-full text-xs border border-slate-300">
+                                    <tr class="border-b border-slate-200"><td class="p-2 text-slate-600">Form of Payment</td><td class="p-2 text-right font-medium">${payMethod}</td></tr>
+                                    <tr class="border-b border-slate-200"><td class="p-2 text-slate-600">Base Fare</td><td class="p-2 text-right font-mono">${curr} ${fare}</td></tr>
+                                    <tr class="border-b border-slate-200"><td class="p-2 text-slate-600">Taxes & Fees</td><td class="p-2 text-right font-mono">${curr} ${tax}</td></tr>
+                                    <tr class="bg-slate-50 font-bold"><td class="p-2">Total Amount</td><td class="p-2 text-right font-mono text-sm">${curr} ${total}</td></tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        ${eSignatureFooter}
+                    </div>
+                </div>
+            `;
+        } else if (activeTemplate === 'boarding-pass') {
+            // Render BOARDING PASS TICKET STUB STYLE
+            let segmentsHtml = '';
+            segments.forEach((s, i) => {
+                // Generate a pseudo-barcode
+                const barcode = (s.flightNo + s.origin + s.destination + etkt).split('').map(c => c.charCodeAt(0) % 2 === 0 ? '█' : '▌').join('');
+                
+                segmentsHtml += `
+                    <div class="flex border-2 border-slate-300 rounded-lg overflow-hidden bg-white shadow-sm relative">
+                        <!-- Main Ticket -->
+                        <div class="w-3/4 p-4 border-r-2 border-dashed border-slate-300 relative">
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <p class="text-[10px] font-bold text-blue-800 uppercase tracking-widest">${s.operatedBy.split('(')[0]}</p>
+                                    <p class="text-sm font-black uppercase text-slate-800 mt-0.5">${pName}</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-[10px] text-slate-500 font-bold uppercase">Flight</p>
+                                    <p class="font-mono font-black text-xl text-slate-900">${s.flightNo}</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex justify-between items-center mb-4 px-2">
+                                <div class="text-center w-1/3">
+                                    <p class="text-3xl font-black text-slate-800">${s.origin.split('-')[0].trim()}</p>
+                                    <p class="text-[10px] text-slate-500 font-bold mt-1">${s.takeoffTime}</p>
+                                </div>
+                                <div class="w-1/3 flex flex-col items-center">
+                                    <i class="fa-solid fa-plane text-slate-300 text-xl"></i>
+                                    <p class="text-[9px] font-bold text-slate-400 mt-1 uppercase">${s.cabin}</p>
+                                </div>
+                                <div class="text-center w-1/3">
+                                    <p class="text-3xl font-black text-slate-800">${s.destination.split('-')[0].trim()}</p>
+                                    <p class="text-[10px] text-slate-500 font-bold mt-1">${s.arrivalTime}</p>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-4 gap-2 bg-slate-50 p-2 rounded text-[10px] border border-slate-100">
+                                <div><span class="text-slate-400 block uppercase">Date</span><span class="font-bold">${s.date}</span></div>
+                                <div><span class="text-slate-400 block uppercase">Terminal</span><span class="font-bold">${s.terminal || '--'}</span></div>
+                                <div><span class="text-slate-400 block uppercase">Baggage</span><span class="font-bold">${s.allowance}</span></div>
+                                <div><span class="text-slate-400 block uppercase">PNR</span><span class="font-bold text-blue-700">${aPnr}</span></div>
+                            </div>
+                        </div>
+
+                        <!-- Stub -->
+                        <div class="w-1/4 p-4 flex flex-col justify-between bg-slate-50/50">
+                            <div>
+                                <p class="text-[9px] font-bold text-slate-500 uppercase">Flight</p>
+                                <p class="font-mono font-bold text-sm">${s.flightNo}</p>
+                                <div class="mt-2 text-[10px]">
+                                    <p class="font-black">${s.origin.split('-')[0].trim()} <i class="fa-solid fa-caret-right text-slate-400 text-[8px] mx-0.5"></i> ${s.destination.split('-')[0].trim()}</p>
+                                    <p class="text-slate-600 mt-0.5">${s.date}</p>
+                                </div>
+                                <div class="mt-2 text-[9px] space-y-1 text-slate-600">
+                                    <p>Class: <span class="font-bold">${s.cabin}</span></p>
+                                    <p>ETKT: <span class="font-mono font-bold text-[8px]">${etkt}</span></p>
+                                </div>
+                            </div>
+                            <div class="mt-2 text-[8px] text-slate-300 break-all leading-none font-mono opacity-60">
+                                ${barcode.repeat(3).substring(0, 50)}
+                            </div>
+                        </div>
+                        
+                        <!-- Cutout circles -->
+                        <div class="absolute -top-3 right-[25%] w-6 h-6 bg-white rounded-full border-b-2 border-slate-300 transform translate-x-1/2"></div>
+                        <div class="absolute -bottom-3 right-[25%] w-6 h-6 bg-white rounded-full border-t-2 border-slate-300 transform translate-x-1/2"></div>
+                    </div>
+                `;
+            });
+
+            paper.innerHTML = `
+                <div class="space-y-6 text-slate-900 font-sans bg-slate-100 min-h-full -m-[15mm] p-[15mm]">
+                    
+                    <div class="flex justify-between items-center mb-2">
+                        <h1 class="text-xl font-black text-slate-800 uppercase tracking-widest"><i class="fa-solid fa-passport text-blue-600 mr-2"></i> Electronic Ticket Receipt</h1>
+                        <div class="text-right text-[10px] text-slate-500 font-bold uppercase">
+                            <p>Issued: ${iDate} | ${iata}</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-5">
+                        ${segmentsHtml}
+                    </div>
+
+                    <div class="bg-white p-4 rounded-lg border border-slate-300 shadow-sm mt-4 grid grid-cols-3 gap-6">
+                        <div class="col-span-2">
+                            <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1"><i class="fa-solid fa-circle-exclamation text-amber-500 mr-1"></i> Notices</p>
+                            <p class="text-[9px] text-slate-600 leading-relaxed">${notice}</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 border-b border-slate-200 pb-1">Payment</p>
+                            <div class="flex justify-between text-[10px] mt-1"><span class="text-slate-500">Fare</span> <span>${curr} ${fare}</span></div>
+                            <div class="flex justify-between text-[10px]"><span class="text-slate-500">Tax</span> <span>${curr} ${tax}</span></div>
+                            <div class="flex justify-between text-xs font-bold text-slate-800 mt-1 pt-1 border-t border-slate-200"><span>Total</span> <span>${curr} ${total}</span></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white/60 p-2 rounded mt-2">
+                        ${eSignatureFooter}
+                    </div>
+                </div>
+            `;
+        } else if (activeTemplate === 'app-card') {
+            // Render MODERN APP / WALLET STYLE
+            let segmentsHtml = '';
+            segments.forEach((s, i) => {
+                segmentsHtml += `
+                    <div class="bg-white rounded-2xl shadow-sm border border-indigo-50 p-4 mb-4 relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-indigo-400 to-purple-500"></div>
+                        <div class="flex justify-between items-center mb-3 border-b border-slate-100 pb-3">
+                            <div class="flex items-center gap-2">
+                                <div class="bg-indigo-50 text-indigo-600 p-1.5 rounded-lg text-xs"><i class="fa-solid fa-plane"></i></div>
+                                <div>
+                                    <p class="text-xs font-bold text-slate-800">${s.flightNo}</p>
+                                    <p class="text-[9px] text-slate-500">${s.date} • ${s.operatedBy.split('(')[0]}</p>
+                                </div>
+                            </div>
+                            <div class="bg-purple-50 text-purple-700 px-2 py-1 rounded-full text-[10px] font-bold">
+                                ${s.cabin}
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between items-center px-2">
+                            <div class="text-left w-5/12">
+                                <p class="text-2xl font-black text-slate-800 tracking-tight">${s.takeoffTime.split(' ')[0]}</p>
+                                <p class="text-xs font-bold text-indigo-900 mt-0.5">${s.origin.split('-')[0].trim()}</p>
+                                <p class="text-[9px] text-slate-500 truncate mt-1 w-full" title="${s.origin}">${s.origin}</p>
+                            </div>
+                            <div class="w-2/12 flex flex-col items-center relative">
+                                <p class="text-[10px] text-slate-400 mb-1">${s.takeoffTime.includes('+') || s.arrivalTime.includes('+') ? 'Next Day' : 'Direct'}</p>
+                                <div class="w-full h-0.5 bg-indigo-100 rounded-full relative">
+                                    <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white text-indigo-300 text-[10px]"><i class="fa-solid fa-chevron-right"></i></div>
+                                </div>
+                            </div>
+                            <div class="text-right w-5/12">
+                                <p class="text-2xl font-black text-slate-800 tracking-tight">${s.arrivalTime.split(' ')[0]}</p>
+                                <p class="text-xs font-bold text-indigo-900 mt-0.5">${s.destination.split('-')[0].trim()}</p>
+                                <p class="text-[9px] text-slate-500 truncate mt-1 w-full" title="${s.destination}">${s.destination}</p>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-4 pt-3 border-t border-slate-100 flex gap-4 text-[10px]">
+                            <div class="flex items-center gap-1.5 text-slate-600"><i class="fa-solid fa-suitcase-rolling text-slate-400"></i> ${s.allowance}</div>
+                            <div class="flex items-center gap-1.5 text-slate-600"><i class="fa-solid fa-building text-slate-400"></i> Terminal ${s.terminal || '-'}</div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            paper.innerHTML = `
+                <div class="text-slate-800 font-sans bg-slate-50 min-h-full -m-[15mm] p-[15mm] rounded-3xl relative overflow-hidden">
+                    
+                    <!-- Decorative Background Blob -->
+                    <div class="absolute -top-32 -right-32 w-96 h-96 bg-gradient-to-br from-indigo-400/20 to-purple-400/20 rounded-full blur-3xl pointer-events-none"></div>
+
+                    <div class="mb-6 flex justify-between items-center relative z-10">
+                        <div>
+                            <h1 class="text-2xl font-black bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-purple-600 tracking-tight">Your Journey</h1>
+                            <p class="text-[11px] text-slate-500 font-medium mt-1">Confirmed Itinerary • Ref: <span class="font-bold text-indigo-700">${aPnr}</span></p>
+                        </div>
+                        <div class="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-600 shadow-sm">
+                            <i class="fa-regular fa-paper-plane"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 mb-4 relative z-10">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500"><i class="fa-solid fa-user"></i></div>
+                            <div>
+                                <p class="text-[10px] text-slate-400 font-bold uppercase">Passenger</p>
+                                <p class="text-sm font-bold text-slate-800">${pName}</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-[10px] bg-slate-50 p-2 rounded-xl">
+                            <div><span class="text-slate-400">E-Ticket:</span> <span class="font-mono font-medium">${etkt}</span></div>
+                            <div><span class="text-slate-400">Document:</span> <span class="font-medium">${idNum}</span></div>
+                        </div>
+                    </div>
+
+                    <div class="relative z-10">
+                        ${segmentsHtml}
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 relative z-10">
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-4">
+                            <div class="flex items-center gap-2 mb-2"><i class="fa-solid fa-receipt text-purple-500"></i> <p class="text-[11px] font-bold text-slate-700">Payment</p></div>
+                            <div class="space-y-1.5 text-[10px]">
+                                <div class="flex justify-between text-slate-500"><span>Fare</span> <span>${curr} ${fare}</span></div>
+                                <div class="flex justify-between text-slate-500"><span>Taxes</span> <span>${curr} ${tax}</span></div>
+                                <div class="flex justify-between text-xs font-black text-indigo-700 pt-1.5 border-t border-slate-100 mt-1"><span>Total</span> <span>${curr} ${total}</span></div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-4">
+                            <div class="flex items-center gap-2 mb-2"><i class="fa-solid fa-circle-info text-amber-500"></i> <p class="text-[11px] font-bold text-slate-700">Notice</p></div>
+                            <p class="text-[9px] text-slate-500 leading-relaxed line-clamp-4">${notice}</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 bg-white/40 p-2 rounded-xl relative z-10 backdrop-blur-sm">
+                        ${eSignatureFooter}
+                    </div>
+                </div>
+            `;
+        }
+    }
+</script>
+</body>
+</html>

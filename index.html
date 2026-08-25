@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="HelpMePls">
+    <title>HelpMePls — ชุดเครื่องมือช่วยงาน</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Sarabun', 'Inter', sans-serif; }
+        .card:hover { transform: translateY(-2px); }
+        .card { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800">
+    <header class="bg-slate-900 text-white">
+        <div class="max-w-5xl mx-auto px-4 py-8 md:py-10">
+            <p class="text-blue-300 text-sm font-semibold tracking-wide mb-2">WORK TOOLKIT</p>
+            <h1 class="text-3xl md:text-4xl font-bold leading-tight">HelpMePls</h1>
+            <p class="mt-2 text-slate-300 max-w-2xl">ชุดโปรแกรมช่วยออกเอกสารงานวีซ่า ที่พัก และบิล เปิดจากมือถือหรือคอมเครื่องไหนก็ได้เมื่ออยู่นอกบ้าน</p>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 py-8 space-y-10">
+        <section>
+            <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 text-blue-700"><i class="fa-solid fa-passport"></i></span>
+                วีซ่าและเอกสารเดินทาง
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <a href="ticketedit.html" class="card block bg-white rounded-2xl p-5 shadow-sm border border-slate-200 hover:shadow-md">
+                    <div class="flex items-start gap-4">
+                        <div class="h-12 w-12 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-plane-departure text-lg"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-900">ตั๋วเครื่องบิน / Itinerary</h3>
+                            <p class="text-sm text-slate-500 mt-1">สร้างเอกสารยืนยันตั๋วสำหรับประกอบการยื่นวีซ่า เลือกเทมเพลตได้หลายแบบ</p>
+                        </div>
+                    </div>
+                </a>
+                <a href="idcardtranslate.html" class="card block bg-white rounded-2xl p-5 shadow-sm border border-slate-200 hover:shadow-md">
+                    <div class="flex items-start gap-4">
+                        <div class="h-12 w-12 rounded-xl bg-red-600 text-white flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-id-card text-lg"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-900">แปลบัตรประชาชนจีน</h3>
+                            <p class="text-sm text-slate-500 mt-1">กรอกข้อมูลแล้วออกเอกสารแปลพร้อมพิมพ์ A4</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </section>
+
+        <section>
+            <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700"><i class="fa-solid fa-hotel"></i></span>
+                ที่พัก / ใบจองโรงแรม
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <a href="hotel-booking.html" class="card block bg-white rounded-2xl p-5 shadow-sm border border-slate-200 hover:shadow-md">
+                    <div class="flex items-start gap-4">
+                        <div class="h-12 w-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-building text-lg"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-900">Hotel Voucher (กรุงเทพ + นนทบุรี)</h3>
+                            <p class="text-sm text-slate-500 mt-1">ใบจอง UU Travel มีรายชื่อที่พักครบทั้งกรุงเทพและนนทบุรี</p>
+                        </div>
+                    </div>
+                </a>
+                <a href="hotel-voucher.html" class="card block bg-white rounded-2xl p-5 shadow-sm border border-slate-200 hover:shadow-md">
+                    <div class="flex items-start gap-4">
+                        <div class="h-12 w-12 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-bed text-lg"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-900">Hotel Voucher (นนทบุรี)</h3>
+                            <p class="text-sm text-slate-500 mt-1">ฉบับย่อ เลือกที่พักในนนทบุรีแล้วพิมพ์ใบจองได้ทันที</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </section>
+
+        <section>
+            <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700"><i class="fa-solid fa-file-invoice-dollar"></i></span>
+                บิล / ใบแจ้งหนี้
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <a href="bill30day2currency_addcompany.html" class="card block bg-white rounded-2xl p-5 shadow-sm border border-slate-200 hover:shadow-md">
+                    <div class="flex items-start gap-4">
+                        <div class="h-12 w-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-building-columns text-lg"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-900">บิลลูกค้าบริษัท</h3>
+                            <p class="text-sm text-slate-500 mt-1">Invoice / บิลเงินสด มีชื่อบริษัท เลขผู้เสียภาษี ที่อยู่ สกุลเงินบาทหรือหยวน</p>
+                        </div>
+                    </div>
+                </a>
+                <a href="bill30day2currency_person.html" class="card block bg-white rounded-2xl p-5 shadow-sm border border-slate-200 hover:shadow-md">
+                    <div class="flex items-start gap-4">
+                        <div class="h-12 w-12 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-user text-lg"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-900">บิลลูกค้าบุคคล</h3>
+                            <p class="text-sm text-slate-500 mt-1">Invoice / บิลเงินสด สำหรับลูกค้าทั่วไป กรอกชื่อ พาสปอร์ต และยอดเงิน</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </section>
+
+        <section class="bg-white border border-slate-200 rounded-2xl p-5 text-sm text-slate-600">
+            <p class="font-bold text-slate-900 mb-2">ใช้ตอนอยู่นอกบ้าน</p>
+            <ul class="list-disc pl-5 space-y-1">
+                <li>เปิดลิงก์นี้จากมือถือ แล้วกด <span class="font-semibold">เพิ่มไปที่หน้าจอโฮม</span> จะได้ไอคอนเหมือนแอป</li>
+                <li>ทุกหน้ามีปุ่ม <span class="font-semibold">หน้าหลัก</span> มุมซ้ายล่าง เพื่อสลับโปรแกรมเร็วๆ</li>
+                <li>พิมพ์หรือบันทึกเป็น PDF ได้จากแต่ละโปรแกรม</li>
+            </ul>
+        </section>
+    </main>
+
+    <footer class="max-w-5xl mx-auto px-4 pb-10 text-xs text-slate-400">
+        ใช้งานในเครื่องเท่านั้น ข้อมูลที่กรอกจะไม่อัปโหลดขึ้นเซิร์ฟเวอร์
+    </footer>
+</body>
+</html>
